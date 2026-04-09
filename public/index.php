@@ -26,6 +26,10 @@ if ($status === 'created') {
     $statusMessage = 'Article updated successfully.';
 } elseif ($status === 'deleted') {
     $statusMessage = 'Article deleted successfully.';
+} elseif ($status === 'liked') {
+    $statusMessage = 'Like added successfully.';
+} elseif ($status === 'disliked') {
+    $statusMessage = 'Dislike added successfully.';
 }
 ?>
 <!DOCTYPE html>
@@ -59,7 +63,7 @@ if ($status === 'created') {
 <div class="w3-content" style="max-width:1100px; margin-top:24px; margin-bottom:24px;">
     <div class="w3-card w3-white w3-padding-large">
         <h1>Homepage</h1>
-        <p>This homepage already supports article listing and role-based article management.</p>
+        <p>This homepage supports article listing, role-based article management and simple article rating.</p>
 
         <?php if ($statusMessage !== ''): ?>
             <div class="w3-panel w3-pale-green w3-border">
@@ -76,12 +80,12 @@ if ($status === 'created') {
                 <?php elseif (isEditor()): ?>
                     <p>You can create articles and manage your own articles.</p>
                 <?php elseif (isReader()): ?>
-                    <p>You can read articles and rating buttons will be added next.</p>
+                    <p>You can read articles and rate them.</p>
                 <?php endif; ?>
             </div>
         <?php else: ?>
             <div class="w3-panel w3-pale-yellow w3-border">
-                <p>Guests can only read articles. To access more features, please log in.</p>
+                <p>Guests can only read articles. To rate articles or access more features, please log in.</p>
             </div>
         <?php endif; ?>
 
@@ -122,8 +126,22 @@ if ($status === 'created') {
                     👎 Dislikes: <strong><?= (int)$article['dislike'] ?></strong>
                 </p>
 
+                <?php if (canRateArticles()): ?>
+                    <form method="post" action="rate_article.php" style="display:inline;">
+                        <input type="hidden" name="article_id" value="<?= (int)$article['id'] ?>">
+                        <input type="hidden" name="vote" value="like">
+                        <button class="w3-button w3-small w3-green" type="submit">👍 Like</button>
+                    </form>
+
+                    <form method="post" action="rate_article.php" style="display:inline;">
+                        <input type="hidden" name="article_id" value="<?= (int)$article['id'] ?>">
+                        <input type="hidden" name="vote" value="dislike">
+                        <button class="w3-button w3-small w3-orange" type="submit">👎 Dislike</button>
+                    </form>
+                <?php endif; ?>
+
                 <?php if (userCanManageSpecificArticle($user, $article)): ?>
-                    <p>
+                    <p style="margin-top:12px;">
                         <a
                             class="w3-button w3-small w3-blue"
                             href="article_form.php?id=<?= (int)$article['id'] ?>"
@@ -141,8 +159,6 @@ if ($status === 'created') {
                             <button class="w3-button w3-small w3-red" type="submit">Delete</button>
                         </form>
                     </p>
-                <?php elseif (isReader()): ?>
-                    <p class="w3-text-blue"><em>Rating buttons will be added in the next step.</em></p>
                 <?php endif; ?>
             </div>
         </div>

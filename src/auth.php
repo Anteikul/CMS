@@ -130,6 +130,14 @@ function canManageArticles(): bool
 }
 
 /**
+ * Returns true if the current user can rate articles.
+ */
+function canRateArticles(): bool
+{
+    return isLoggedIn();
+}
+
+/**
  * Returns a human-readable role label.
  */
 function roleLabel(?string $role): string

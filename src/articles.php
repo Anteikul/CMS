@@ -121,3 +121,25 @@ function deleteArticle(int $id): void
     $stmt = $pdo->prepare("DELETE FROM clanky WHERE id = ?");
     $stmt->execute([$id]);
 }
+
+/**
+ * Adds one like or dislike to an article.
+ */
+function rateArticle(int $articleId, string $type): void
+{
+    $pdo = getPdo();
+
+    if ($type === 'like') {
+        $stmt = $pdo->prepare("UPDATE clanky SET `like` = `like` + 1 WHERE id = ?");
+        $stmt->execute([$articleId]);
+        return;
+    }
+
+    if ($type === 'dislike') {
+        $stmt = $pdo->prepare("UPDATE clanky SET dislike = dislike + 1 WHERE id = ?");
+        $stmt->execute([$articleId]);
+        return;
+    }
+
+    throw new InvalidArgumentException('Invalid rating type.');
+}
