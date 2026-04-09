@@ -10,29 +10,23 @@ if (!file_exists($configFile) || !file_exists($lockFile)) {
 }
 
 require_once __DIR__ . '/../src/auth.php';
-require_once __DIR__ . '/../src/db.php';
+require_once __DIR__ . '/../src/articles.php';
 
 startAppSession();
 
 $user = currentUser();
-$pdo = getPdo();
+$articles = getAllArticles();
 
-$stmt = $pdo->query("
-    SELECT
-        c.id,
-        c.nadpis,
-        c.obsah,
-        c.datum_cas,
-        c.`like`,
-        c.dislike,
-        a.jmeno,
-        a.prijmeni
-    FROM clanky c
-    INNER JOIN autori a ON c.autor = a.id
-    ORDER BY c.datum_cas DESC, c.id DESC
-");
+$status = $_GET['status'] ?? '';
+$statusMessage = '';
 
-$articles = $stmt->fetchAll();
+if ($status === 'created') {
+    $statusMessage = 'Article created successfully.';
+} elseif ($status === 'updated') {
+    $statusMessage = 'Article updated successfully.';
+} elseif ($status === 'deleted') {
+    $statusMessage = 'Article deleted successfully.';
+}
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -65,26 +59,36 @@ $articles = $stmt->fetchAll();
 <div class="w3-content" style="max-width:1100px; margin-top:24px; margin-bottom:24px;">
     <div class="w3-card w3-white w3-padding-large">
         <h1>Homepage</h1>
-        <p>This is the first functional homepage of the CMS. At this stage, users can already log in and the system recognizes their roles.</p>
+        <p>This homepage already supports article listing and role-based article management.</p>
+
+        <?php if ($statusMessage !== ''): ?>
+            <div class="w3-panel w3-pale-green w3-border">
+                <p><?= esc($statusMessage) ?></p>
+            </div>
+        <?php endif; ?>
 
         <?php if ($user): ?>
             <div class="w3-panel w3-pale-green w3-border">
-                <p>
-                    <strong>Your role:</strong> <?= esc(roleLabel($user['role'])) ?>
-                </p>
+                <p><strong>Your role:</strong> <?= esc(roleLabel($user['role'])) ?></p>
 
                 <?php if (isAdmin()): ?>
                     <p>You can manage all articles and all users.</p>
                 <?php elseif (isEditor()): ?>
-                    <p>You will be able to manage your own articles.</p>
+                    <p>You can create articles and manage your own articles.</p>
                 <?php elseif (isReader()): ?>
-                    <p>You will be able to read and rate articles.</p>
+                    <p>You can read articles and rating buttons will be added next.</p>
                 <?php endif; ?>
             </div>
         <?php else: ?>
             <div class="w3-panel w3-pale-yellow w3-border">
                 <p>Guests can only read articles. To access more features, please log in.</p>
             </div>
+        <?php endif; ?>
+
+        <?php if ($user && canManageArticles()): ?>
+            <p>
+                <a class="w3-button w3-blue" href="article_form.php">Create new article</a>
+            </p>
         <?php endif; ?>
     </div>
 
@@ -118,10 +122,25 @@ $articles = $stmt->fetchAll();
                     👎 Dislikes: <strong><?= (int)$article['dislike'] ?></strong>
                 </p>
 
-                <?php if (isAdmin()): ?>
-                    <p class="w3-text-blue"><em>Administrator tools for this article will be added in the next step.</em></p>
-                <?php elseif (isEditor()): ?>
-                    <p class="w3-text-blue"><em>Editor tools for own articles will be added in the next step.</em></p>
+                <?php if (userCanManageSpecificArticle($user, $article)): ?>
+                    <p>
+                        <a
+                            class="w3-button w3-small w3-blue"
+                            href="article_form.php?id=<?= (int)$article['id'] ?>"
+                        >
+                            Edit
+                        </a>
+
+                        <form
+                            method="post"
+                            action="delete_article.php"
+                            style="display:inline;"
+                            onsubmit="return confirm('Are you sure you want to delete this article?');"
+                        >
+                            <input type="hidden" name="article_id" value="<?= (int)$article['id'] ?>">
+                            <button class="w3-button w3-small w3-red" type="submit">Delete</button>
+                        </form>
+                    </p>
                 <?php elseif (isReader()): ?>
                     <p class="w3-text-blue"><em>Rating buttons will be added in the next step.</em></p>
                 <?php endif; ?>
