@@ -39,6 +39,14 @@ if ($status === 'created') {
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>CMS Homepage</title>
     <link rel="stylesheet" href="https://www.w3schools.com/w3css/4/w3.css">
+    <style>
+    .article-content img {
+        max-width: 100%;
+        height: auto;
+        display: block;
+        margin: 12px 0;
+    }
+</style>
 </head>
 <body class="w3-light-grey">
 
@@ -120,7 +128,7 @@ if ($status === 'created') {
                     Published: <?= esc($article['datum_cas']) ?>
                 </p>
 
-                <div class="w3-container w3-padding-0">
+                <div class="w3-container w3-padding-0 article-content">
                     <?= $article['obsah'] ?>
                 </div>
 

@@ -83,6 +83,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $error === '') {
                 menubar: true,
                 plugins: 'lists link image table code help wordcount',
                 toolbar: 'undo redo | blocks | bold italic underline | alignleft aligncenter alignright alignjustify | bullist numlist | link image table | code help',
+                automatic_uploads: true,
+                images_upload_url: 'upload_image.php',
+                file_picker_types: 'image',
+                image_title: true,
                 branding: false,
                 promotion: false
             });
