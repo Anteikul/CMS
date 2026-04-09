@@ -40,6 +40,8 @@ function loginUser(string $email, string $password): bool
         return false;
     }
 
+    session_regenerate_id(true);
+    
     $_SESSION['user'] = [
         'id' => (int)$user['id'],
         'first_name' => $user['jmeno'],

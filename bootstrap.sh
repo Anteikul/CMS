@@ -1,14 +1,22 @@
 #!/bin/bash
-set -e
+set -euo pipefail
 
 PROJECT_ROOT="/var/www/cms"
 PUBLIC_ROOT="$PROJECT_ROOT/public"
 APACHE_SITE="/etc/apache2/sites-available/cms.conf"
+CONFIG_DIR="$PROJECT_ROOT/config"
+CONFIG_FILE="$CONFIG_DIR/config.php"
+UPLOAD_DIR="$PUBLIC_ROOT/assets/uploads"
+STORAGE_DIR="$PROJECT_ROOT/storage"
 
-echo "[1/8] Updating package list..."
+DB_HOST="${DB_HOST:-localhost}"
+DB_NAME="${DB_NAME:-cms_db}"
+DB_USER="${DB_USER:-cms_user}"
+DB_PASS="${DB_PASS:-CmsPass123!}"
+APP_URL="${APP_URL:-http://localhost}"
+
+echo "[1/8] Installing required packages..."
 apt update
-
-echo "[2/8] Installing required packages..."
 apt install -y \
     apache2 \
     mariadb-server \
@@ -25,17 +33,14 @@ apt install -y \
     php-zip \
     php-gd
 
-echo "[3/8] Enabling Apache modules and configs..."
+echo "[2/8] Enabling Apache modules/config..."
 a2enmod rewrite
 a2enconf adminer
 
-echo "[4/8] Setting basic permissions..."
-mkdir -p "$PUBLIC_ROOT"
-chown -R www-data:www-data "$PROJECT_ROOT/storage" "$PROJECT_ROOT/public/assets/uploads"
-chmod -R 755 "$PROJECT_ROOT"
-chmod -R 775 "$PROJECT_ROOT/storage" "$PROJECT_ROOT/public/assets/uploads"
+echo "[3/8] Creating directories..."
+mkdir -p "$CONFIG_DIR" "$STORAGE_DIR/logs" "$UPLOAD_DIR"
 
-echo "[5/8] Creating Apache virtual host..."
+echo "[4/8] Writing Apache virtual host..."
 cat > "$APACHE_SITE" <<EOF
 <VirtualHost *:80>
     ServerAdmin root@localhost
@@ -52,15 +57,43 @@ cat > "$APACHE_SITE" <<EOF
 </VirtualHost>
 EOF
 
-echo "[6/8] Enabling site..."
 a2dissite 000-default.conf || true
 a2ensite cms.conf
 
-echo "[7/8] Enabling and restarting services..."
+echo "[5/8] Starting services..."
 systemctl enable apache2 mariadb
 systemctl restart mariadb
 systemctl restart apache2
 
-echo "[8/8] Done."
-echo "CMS installer: http://SERVER_IP/install.php"
-echo "Adminer:       http://SERVER_IP/adminer"
+echo "[6/8] Creating database and database user if needed..."
+mariadb <<SQL
+CREATE DATABASE IF NOT EXISTS \`${DB_NAME}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE USER IF NOT EXISTS '${DB_USER}'@'localhost' IDENTIFIED BY '${DB_PASS}';
+GRANT ALL PRIVILEGES ON \`${DB_NAME}\`.* TO '${DB_USER}'@'localhost';
+GRANT CREATE ON *.* TO '${DB_USER}'@'localhost';
+FLUSH PRIVILEGES;
+SQL
+
+echo "[7/8] Writing config/config.php..."
+cat > "$CONFIG_FILE" <<EOF
+<?php
+return [
+    'db_host' => '${DB_HOST}',
+    'db_name' => '${DB_NAME}',
+    'db_user' => '${DB_USER}',
+    'db_pass' => '${DB_PASS}',
+    'app_url' => '${APP_URL}',
+    'installed' => true,
+];
+EOF
+
+echo "[8/8] Fixing permissions..."
+chown -R www-data:www-data "$CONFIG_DIR" "$STORAGE_DIR" "$UPLOAD_DIR"
+chmod -R 775 "$CONFIG_DIR" "$STORAGE_DIR" "$UPLOAD_DIR"
+chmod -R 755 "$PROJECT_ROOT"
+
+echo
+echo "Bootstrap finished."
+echo "CMS:     ${APP_URL}/"
+echo "Installer (optional): ${APP_URL}/install.php"
+echo "Adminer: ${APP_URL}/adminer"
