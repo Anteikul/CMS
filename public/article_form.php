@@ -72,6 +72,40 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $error === '') {
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><?= $isEdit ? 'Edit article' : 'Create article' ?> - CMS</title>
     <link rel="stylesheet" href="https://www.w3schools.com/w3css/4/w3.css">
+<script src="assets/tinymce/js/tinymce/tinymce.min.js"></script>
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        if (typeof tinymce !== 'undefined') {
+            tinymce.init({
+                selector: '#content',
+                license_key: 'gpl',
+                height: 420,
+                menubar: true,
+                plugins: 'lists link image table code help wordcount',
+                toolbar: 'undo redo | blocks | bold italic underline | alignleft aligncenter alignright alignjustify | bullist numlist | link image table | code help',
+                branding: false,
+                promotion: false
+            });
+
+            const form = document.getElementById('article-form');
+            if (form) {
+                form.addEventListener('submit', function (e) {
+                    tinymce.triggerSave();
+
+                    const title = document.querySelector('input[name="title"]').value.trim();
+                    const content = document.querySelector('textarea[name="content"]').value.trim();
+
+                    if (title === '' || content === '') {
+                        e.preventDefault();
+                        alert('Please fill in both title and content.');
+                    }
+                });
+            }
+        } else {
+            console.error('TinyMCE did not load.');
+        }
+    });
+</script>
 </head>
 <body class="w3-light-grey">
 
@@ -99,7 +133,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $error === '') {
         <?php endif; ?>
 
         <?php if ($error === '' || $article !== null || !$isEdit): ?>
-            <form method="post" class="w3-container">
+            <form method="post" class="w3-container" id="article-form">
                 <p>
                     <label>Title</label>
                     <input
@@ -114,11 +148,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $error === '') {
                 <p>
                     <label>Content</label>
                     <textarea
-                        class="w3-input w3-border"
-                        name="content"
-                        rows="14"
-                        required
-                    ><?= esc($content) ?></textarea>
+                    class="w3-input w3-border"
+                    id="content"
+                    name="content"
+                    rows="14"
+                ><?= esc($content) ?></textarea>
                 </p>
 
                 <p>
