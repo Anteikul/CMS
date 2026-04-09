@@ -52,7 +52,13 @@ if ($status === 'created') {
                 <strong><?= esc($user['first_name'] . ' ' . $user['last_name']) ?></strong>
                 (<?= esc(roleLabel($user['role'])) ?>)
             </span>
+
             <a href="logout.php" class="w3-bar-item w3-button w3-right">Logout</a>
+
+            <?php if (isAdmin()): ?>
+                <a href="users.php" class="w3-bar-item w3-button w3-right">Users</a>
+            <?php endif; ?>
+
         <?php else: ?>
             <span class="w3-bar-item">You are browsing as guest.</span>
             <a href="login.php" class="w3-bar-item w3-button w3-right">Login</a>
