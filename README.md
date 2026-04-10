@@ -20,8 +20,11 @@ A lightweight AI-assisted content management system built with PHP, MariaDB, Apa
 1. Clone the repository into the web directory:
 
 ```bash
-git clone <repository_url> /var/www/cms
+mkdir /var/www
+cd /var/www
+git clone https://gitlab.panska.cz/Skarecky/cms.git
 cd /var/www/cms
+
 ```
 
 2. Make the bootstrap script executable:
@@ -30,10 +33,10 @@ cd /var/www/cms
 chmod +x bootstrap.sh
 ```
 
-3. Run the bootstrap script with root privileges:
+3. Run the bootstrap script with root privileges (change variables if needed):
 
 ```bash
-sudo ./bootstrap.sh
+./bootstrap.sh
 ```
 
 4. Open the CMS in your browser:
