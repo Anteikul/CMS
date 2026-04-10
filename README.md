@@ -77,16 +77,17 @@ http://SERVER_IP/adminer
 cms/
 ├── bootstrap.sh
 ├── config/
-│   ├── config.sample.php
-│   └── config.php
+│   └── config.sample.php
 ├── public/
 │   ├── index.php
 │   ├── install.php
-│   ├── login.php
-│   ├── logout.php
+│   ├── article.php
 │   ├── article_form.php
 │   ├── delete_article.php
+│   ├── login.php
+│   ├── logout.php
 │   ├── rate_article.php
+│   ├── register.php
 │   ├── upload_image.php
 │   ├── users.php
 │   ├── user_form.php
@@ -94,18 +95,20 @@ cms/
 │   ├── delete_user.php
 │   └── assets/
 │       ├── css/
+│       │   └── app.css
 │       ├── js/
+│       │   └── theme.js
 │       ├── uploads/
 │       └── tinymce/
 ├── src/
-│   ├── db.php
-│   ├── schema.php
-│   ├── installer.php
-│   ├── auth.php
 │   ├── articles.php
+│   ├── auth.php
+│   ├── db.php
+│   ├── installer.php
+│   ├── schema.php
 │   └── users.php
 ├── storage/
-│   ├── install.lock
+│   ├── install.lock.example
 │   └── logs/
 ├── .gitignore
 ├── README.md

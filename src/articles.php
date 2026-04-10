@@ -76,7 +76,6 @@ function getUserVotesForArticles(array $articleIds, int $userId): array
     }
 
     $placeholders = implode(',', array_fill(0, count($articleIds), '?'));
-
     $params = array_merge([$userId], $articleIds);
 
     $stmt = $pdo->prepare("
@@ -158,6 +157,66 @@ function deleteArticle(int $id): void
 }
 
 /**
+ * Returns length of string with UTF-8 support when available.
+ */
+function cmsTextLength(string $text): int
+{
+    if (function_exists('mb_strlen')) {
+        return mb_strlen($text, 'UTF-8');
+    }
+
+    return strlen($text);
+}
+
+/**
+ * Returns substring with UTF-8 support when available.
+ */
+function cmsTextSlice(string $text, int $start, int $length): string
+{
+    if (function_exists('mb_substr')) {
+        return mb_substr($text, $start, $length, 'UTF-8');
+    }
+
+    return substr($text, $start, $length);
+}
+
+/**
+ * Converts article HTML to normalized plain text for previews.
+ */
+function getArticlePlainText(string $html): string
+{
+    $text = html_entity_decode(strip_tags($html), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+    $text = preg_replace('/\s+/u', ' ', $text) ?? $text;
+
+    return trim($text);
+}
+
+/**
+ * Returns true if article text is longer than the configured preview limit.
+ */
+function articleNeedsReadMore(string $html, int $limit = 150): bool
+{
+    return cmsTextLength(getArticlePlainText($html)) > $limit;
+}
+
+/**
+ * Returns a safe short text preview for homepage listing.
+ */
+function getArticleExcerpt(string $html, int $limit = 150): string
+{
+    $text = getArticlePlainText($html);
+
+    if (cmsTextLength($text) <= $limit) {
+        return $text;
+    }
+
+    $excerpt = cmsTextSlice($text, 0, $limit);
+    $excerpt = rtrim($excerpt, " \t\n\r\0\x0B.,;:!?-");
+
+    return $excerpt . '...';
+}
+
+/**
  * Saves one vote per user per article.
  * - first vote adds 1 point
  * - clicking the same vote again removes it
@@ -189,9 +248,6 @@ function rateArticle(int $articleId, int $userId, string $type): string
         $stmt->execute([$articleId, $userId]);
         $existingVote = $stmt->fetch();
 
-        /*
-         * First vote: save it and increase the matching counter.
-         */
         if (!$existingVote) {
             $stmt = $pdo->prepare("
                 INSERT INTO article_votes (article_id, user_id, vote)
@@ -218,9 +274,6 @@ function rateArticle(int $articleId, int $userId, string $type): string
             return 'saved';
         }
 
-        /*
-         * Clicking the same vote again removes the vote completely.
-         */
         if ($existingVote['vote'] === $type) {
             $stmt = $pdo->prepare("
                 DELETE FROM article_votes
@@ -247,9 +300,6 @@ function rateArticle(int $articleId, int $userId, string $type): string
             return 'removed';
         }
 
-        /*
-         * Opposite vote: switch the existing vote.
-         */
         $stmt = $pdo->prepare("
             UPDATE article_votes
             SET vote = ?
