@@ -80,6 +80,24 @@ function updateCmsUserRole(int $id, string $role): void
 }
 
 /**
+ * Updates user password.
+ */
+function updateCmsUserPassword(int $id, string $newPassword): void
+{
+    $pdo = getPdo();
+
+    $stmt = $pdo->prepare("
+        UPDATE autori
+        SET heslo = ?
+        WHERE id = ?
+    ");
+    $stmt->execute([
+        password_hash($newPassword, PASSWORD_DEFAULT),
+        $id
+    ]);
+}
+
+/**
  * Deletes a user.
  */
 function deleteCmsUser(int $id): void

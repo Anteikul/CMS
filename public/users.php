@@ -25,6 +25,7 @@ $users = getAllUsers();
 
 $status = $_GET['status'] ?? '';
 $statusMessage = '';
+$statusClass = 'w3-pale-green';
 
 if ($status === 'created') {
     $statusMessage = 'User created successfully.';
@@ -32,6 +33,17 @@ if ($status === 'created') {
     $statusMessage = 'User role updated successfully.';
 } elseif ($status === 'deleted') {
     $statusMessage = 'User deleted successfully.';
+} elseif ($status === 'password_updated') {
+    $statusMessage = 'User password updated successfully.';
+} elseif ($status === 'password_empty') {
+    $statusMessage = 'Please enter a new password.';
+    $statusClass = 'w3-pale-red';
+} elseif ($status === 'password_short') {
+    $statusMessage = 'Password must have at least 6 characters.';
+    $statusClass = 'w3-pale-red';
+} elseif ($status === 'password_invalid') {
+    $statusMessage = 'Selected user was not found.';
+    $statusClass = 'w3-pale-red';
 }
 ?>
 <!DOCTYPE html>
@@ -47,7 +59,7 @@ if ($status === 'created') {
 <body>
 
 <div class="w3-bar w3-dark-grey">
-    <div class="w3-content" style="max-width:1200px;">
+    <div class="w3-content" style="max-width:1400px;">
         <span class="w3-bar-item"><strong>Simple CMS</strong></span>
         <span class="w3-bar-item">
             Logged in as:
@@ -60,13 +72,13 @@ if ($status === 'created') {
     </div>
 </div>
 
-<div class="w3-content" style="max-width:1200px; margin-top:24px; margin-bottom:24px;">
+<div class="w3-content" style="max-width:1400px; margin-top:24px; margin-bottom:24px;">
     <div class="w3-card w3-white w3-padding-large">
-        <h1 id="users-list">User Administration</h1>
+        <h1>User Administration</h1>
         <p>Only administrators can manage users.</p>
 
         <?php if ($statusMessage !== ''): ?>
-            <div class="w3-panel w3-pale-green w3-border">
+            <div class="w3-panel <?= esc($statusClass) ?> w3-border">
                 <p><?= esc($statusMessage) ?></p>
             </div>
         <?php endif; ?>
@@ -75,59 +87,86 @@ if ($status === 'created') {
             <a class="w3-button w3-blue" href="user_form.php">Create new user</a>
         </p>
 
-        <table class="w3-table w3-bordered w3-striped">
-            <tr>
-                <th>ID</th>
-                <th>First name</th>
-                <th>Last name</th>
-                <th>E-mail</th>
-                <th>Role</th>
-                <th>Actions</th>
-            </tr>
-
-            <?php foreach ($users as $row): ?>
-                <?php $userAnchor = 'user-' . (int)$row['id']; ?>
-                <tr id="<?= esc($userAnchor) ?>">
-                    <td><?= (int)$row['id'] ?></td>
-                    <td><?= esc($row['jmeno']) ?></td>
-                    <td><?= esc($row['prijmeni']) ?></td>
-                    <td><?= esc($row['mail']) ?></td>
-                    <td>
-                        <?php if ((int)$row['id'] === (int)$user['id']): ?>
-                            <strong><?= esc(roleLabel($row['role'])) ?></strong><br>
-                            <span class="w3-text-grey"><em>You cannot change your own role</em></span>
-                        <?php else: ?>
-                            <form method="post" action="update_user_role.php" style="display:flex; gap:8px; align-items:center;">
-                                <input type="hidden" name="user_id" value="<?= (int)$row['id'] ?>">
-                                <input type="hidden" name="return_to" value="users.php#<?= esc($userAnchor) ?>">
-                                <select class="w3-select w3-border" name="role" style="width:auto;">
-                                    <option value="admin" <?= $row['role'] === 'admin' ? 'selected' : '' ?>>Administrator</option>
-                                    <option value="redaktor" <?= $row['role'] === 'redaktor' ? 'selected' : '' ?>>Editor</option>
-                                    <option value="ctenar" <?= $row['role'] === 'ctenar' ? 'selected' : '' ?>>Reader</option>
-                                </select>
-                                <button class="w3-button w3-small w3-green" type="submit">Save role</button>
-                            </form>
-                        <?php endif; ?>
-                    </td>
-                    <td>
-                        <?php if ((int)$row['id'] === (int)$user['id']): ?>
-                            <span class="w3-text-grey"><em>You cannot delete yourself</em></span>
-                        <?php else: ?>
-                            <form
-                                method="post"
-                                action="delete_user.php"
-                                style="display:inline;"
-                                onsubmit="return confirm('Are you sure you want to delete this user?');"
-                            >
-                                <input type="hidden" name="user_id" value="<?= (int)$row['id'] ?>">
-                                <input type="hidden" name="return_to" value="users.php#<?= esc($userAnchor) ?>">
-                                <button class="w3-button w3-small w3-red" type="submit">Delete</button>
-                            </form>
-                        <?php endif; ?>
-                    </td>
+        <div class="w3-responsive">
+            <table class="w3-table w3-bordered w3-striped">
+                <tr>
+                    <th>ID</th>
+                    <th>First name</th>
+                    <th>Last name</th>
+                    <th>E-mail</th>
+                    <th>Role</th>
+                    <th>Password</th>
+                    <th>Actions</th>
                 </tr>
-            <?php endforeach; ?>
-        </table>
+
+                <?php foreach ($users as $row): ?>
+                    <tr>
+                        <td><?= (int)$row['id'] ?></td>
+                        <td><?= esc($row['jmeno']) ?></td>
+                        <td><?= esc($row['prijmeni']) ?></td>
+                        <td><?= esc($row['mail']) ?></td>
+
+                        <td style="min-width:260px;">
+                            <?php if ((int)$row['id'] === (int)$user['id']): ?>
+                                <strong><?= esc(roleLabel($row['role'])) ?></strong><br>
+                                <span class="w3-text-grey"><em>You cannot change your own role</em></span>
+                            <?php else: ?>
+                                <form method="post" action="update_user_role.php" style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+                                    <input type="hidden" name="user_id" value="<?= (int)$row['id'] ?>">
+                                    <select class="w3-select w3-border" name="role" style="width:auto; min-width:150px;">
+                                        <option value="admin" <?= $row['role'] === 'admin' ? 'selected' : '' ?>>Administrator</option>
+                                        <option value="redaktor" <?= $row['role'] === 'redaktor' ? 'selected' : '' ?>>Editor</option>
+                                        <option value="ctenar" <?= $row['role'] === 'ctenar' ? 'selected' : '' ?>>Reader</option>
+                                    </select>
+                                    <button class="w3-button w3-small w3-green" type="submit">Save role</button>
+                                </form>
+                            <?php endif; ?>
+                        </td>
+
+                        <td style="min-width:280px;">
+                            <form method="post" action="update_user_password.php" style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+                                <input type="hidden" name="user_id" value="<?= (int)$row['id'] ?>">
+
+                                <input
+                                    class="w3-input w3-border"
+                                    type="password"
+                                    name="password"
+                                    placeholder="New password"
+                                    style="width:180px;"
+                                    required
+                                >
+
+                                <button class="w3-button w3-small w3-blue" type="submit">
+                                    Change password
+                                </button>
+                            </form>
+
+                            <?php if ((int)$row['id'] === (int)$user['id']): ?>
+                                <div class="w3-text-grey" style="margin-top:6px;">
+                                    <em>This is your account.</em>
+                                </div>
+                            <?php endif; ?>
+                        </td>
+
+                        <td style="min-width:180px;">
+                            <?php if ((int)$row['id'] === (int)$user['id']): ?>
+                                <span class="w3-text-grey"><em>You cannot delete yourself</em></span>
+                            <?php else: ?>
+                                <form
+                                    method="post"
+                                    action="delete_user.php"
+                                    style="display:inline;"
+                                    onsubmit="return confirm('Are you sure you want to delete this user?');"
+                                >
+                                    <input type="hidden" name="user_id" value="<?= (int)$row['id'] ?>">
+                                    <button class="w3-button w3-small w3-red" type="submit">Delete</button>
+                                </form>
+                            <?php endif; ?>
+                        </td>
+                    </tr>
+                <?php endforeach; ?>
+            </table>
+        </div>
     </div>
 </div>
 
