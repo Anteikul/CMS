@@ -63,12 +63,12 @@ if ($status === 'created') {
                 <a href="users.php" class="w3-bar-item w3-button topbar-link w3-right">Users</a>
             <?php endif; ?>
 
-            <?php else: ?>
-    <span class="w3-bar-item">You are browsing as guest.</span>
-    <button id="theme-toggle" class="w3-bar-item theme-toggle w3-right" type="button"></button>
-    <a href="login.php" class="w3-bar-item w3-button w3-right">Login</a>
-    <a href="register.php" class="w3-bar-item w3-button w3-right">Register</a>
-<?php endif; ?>
+        <?php else: ?>
+            <span class="w3-bar-item">You are browsing as guest.</span>
+            <button id="theme-toggle" class="w3-bar-item theme-toggle w3-right" type="button"></button>
+            <a href="login.php" class="w3-bar-item w3-button w3-right">Login</a>
+            <a href="register.php" class="w3-bar-item w3-button w3-right">Register</a>
+        <?php endif; ?>
     </div>
 </div>
 
@@ -120,6 +120,7 @@ if ($status === 'created') {
         <?php
             $articleAnchor = 'article-' . (int)$article['id'];
             $articleReturnTo = 'index.php#' . $articleAnchor;
+            $articleDetailUrl = 'article.php?id=' . (int)$article['id'] . '&return_to=' . rawurlencode($articleReturnTo);
 
             $currentVote = $userVotes[(int)$article['id']] ?? '';
             $likeClass = 'reaction-button like';
@@ -143,7 +144,18 @@ if ($status === 'created') {
                 </p>
 
                 <div class="w3-container w3-padding-0 article-content">
-                    <?= $article['obsah'] ?>
+                    <?php if (articleNeedsReadMore($article['obsah'], 150)): ?>
+    <div class="article-content article-preview-clamped">
+        <?= $article['obsah'] ?>
+    </div>
+    <p style="margin-top:12px;">
+        <a class="w3-button w3-small w3-blue" href="<?= esc($articleDetailUrl) ?>">Read more</a>
+    </p>
+<?php else: ?>
+    <div class="article-content">
+        <?= $article['obsah'] ?>
+    </div>
+<?php endif; ?>
                 </div>
 
                 <hr>
