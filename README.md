@@ -1,33 +1,72 @@
-# Simple CMS in PHP
+<div align="center">
 
-A simple content management system created as a school assignment using PHP, MariaDB, Apache, W3.CSS and TinyMCE.
+# Simple CMS
 
-## Features
+A lightweight AI-assisted content management system built with PHP, MariaDB, Apache, W3.CSS, and TinyMCE.
 
-- automatic web installer
-- login and logout
-- user roles:
-  - administrator
-  - editor
-  - reader
-  - guest
-- article listing
-- article creation, editing and deletion
-- simple like / dislike rating
-- TinyMCE WYSIWYG editor
-- image upload inside articles
-- simple user administration for administrator
-- sample data created during installation
+**PHP** • **MariaDB** • **Apache** • **W3.CSS** • **TinyMCE** • **Git**
 
-## Technologies used
+</div>
 
-- PHP
-- MariaDB
-- Apache
-- W3.CSS
-- TinyMCE
+## Summary
 
-## Project structure
+* See [Installation](#installation) for server setup and bootstrap commands.
+* See [Demo Accounts](#demo-accounts) for default testing credentials.
+* See [Project Structure](#project-structure) for an overview of folders and files.
+* See [License](#license) for licensing information.
+
+## Installation
+
+1. Clone the repository into the web directory:
+
+```bash
+git clone <repository_url> /var/www/cms
+cd /var/www/cms
+```
+
+2. Make the bootstrap script executable:
+
+```bash
+chmod +x bootstrap.sh
+```
+
+3. Run the bootstrap script with root privileges:
+
+```bash
+sudo ./bootstrap.sh
+```
+
+4. Open the CMS in your browser:
+
+```text
+http://SERVER_IP/
+```
+
+Optional pages:
+
+```text
+http://SERVER_IP/install.php
+http://SERVER_IP/adminer
+```
+
+## Demo Accounts
+
+### Administrator
+
+* E-mail: `admin@example.com`
+* Password: `admin123`
+
+### Editor
+
+* E-mail: `editor@example.com`
+* Password: `editor123`
+
+### Reader
+
+* E-mail: `reader@example.com`
+* Password: `reader123`
+
+## Project Structure
 
 ```text
 cms/
@@ -43,18 +82,31 @@ cms/
 │   ├── article_form.php
 │   ├── delete_article.php
 │   ├── rate_article.php
+│   ├── upload_image.php
 │   ├── users.php
 │   ├── user_form.php
 │   ├── update_user_role.php
 │   ├── delete_user.php
-│   ├── upload_image.php
 │   └── assets/
+│       ├── css/
+│       ├── js/
+│       ├── uploads/
+│       └── tinymce/
 ├── src/
 │   ├── db.php
+│   ├── schema.php
 │   ├── installer.php
 │   ├── auth.php
 │   ├── articles.php
 │   └── users.php
 ├── storage/
-├── sql/
-└── README.md
+│   ├── install.lock
+│   └── logs/
+├── .gitignore
+├── README.md
+└── LICENSE
+```
+
+## License
+
+See the [LICENSE](./LICENSE) file.
