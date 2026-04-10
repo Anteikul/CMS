@@ -107,7 +107,7 @@ if ($status === 'comment_added') {
 <body>
 
 <div class="w3-bar w3-dark-grey">
-    <div class="w3-content" style="max-width:1100px;">
+    <div class="topbar-inner news-shell">
         <span class="w3-bar-item"><strong><?= esc(tr('Simple CMS')) ?></strong></span>
 
         <?php if ($user): ?>
@@ -136,8 +136,8 @@ if ($status === 'comment_added') {
     </div>
 </div>
 
-<div class="w3-content" style="max-width:1100px; margin-top:24px; margin-bottom:24px;">
-    <div class="w3-card w3-white w3-padding-large">
+<div class="news-shell article-page">
+    <article class="w3-card w3-white w3-padding-large article-main-card">
         <p>
             <a class="w3-button w3-light-grey" href="<?= esc($returnTo) ?>">← <?= esc(tr('Back to homepage')) ?></a>
         </p>
@@ -216,9 +216,9 @@ if ($status === 'comment_added') {
                 </form>
             </p>
         <?php endif; ?>
-    </div>
+    </article>
 
-    <div class="w3-card w3-white w3-padding-large" style="margin-top:24px;">
+    <aside class="w3-card w3-white w3-padding-large article-comments-card">
         <h2 style="margin-top:0;"><?= esc(tr('Comments')) ?></h2>
 
         <?php if (!$comments): ?>
@@ -262,7 +262,7 @@ if ($status === 'comment_added') {
                 <p><?= esc(tr('Guests can read comments, but only logged-in users can add them.')) ?></p>
             </div>
         <?php endif; ?>
-    </div>
+    </aside>
 </div>
 
 </body>

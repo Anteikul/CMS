@@ -223,10 +223,36 @@ function cmsTextLength(string $text): int
  */
 function getArticlePlainText(string $html): string
 {
+    $html = preg_replace('~<(script|style)\b[^>]*>.*?</\1>~is', ' ', $html) ?? $html;
+    $html = preg_replace('~</(p|div|li|blockquote|tr|h[1-6]|br)>~i', '$0 ', $html) ?? $html;
+
     $text = html_entity_decode(strip_tags($html), ENT_QUOTES | ENT_HTML5, 'UTF-8');
     $text = preg_replace('/\s+/u', ' ', $text) ?? $text;
 
     return trim($text);
+}
+
+/**
+ * Returns a trimmed plain-text article preview.
+ */
+function getArticlePreviewText(string $html, int $limit = 240): string
+{
+    $text = getArticlePlainText($html);
+
+    if (cmsTextLength($text) <= $limit) {
+        return $text;
+    }
+
+    if (function_exists('mb_substr')) {
+        $preview = mb_substr($text, 0, $limit, 'UTF-8');
+    } else {
+        $preview = substr($text, 0, $limit);
+    }
+
+    $preview = preg_replace('/\s+\S*$/u', '', $preview) ?? $preview;
+    $preview = rtrim($preview, " \	\n\r,.;:-");
+
+    return $preview . '…';
 }
 
 /**

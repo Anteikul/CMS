@@ -88,7 +88,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $error === '') {
             const config = {
                 selector: '#content',
                 license_key: 'gpl',
-                height: 420,
+                height: Math.max(560, Math.min(window.innerHeight * 0.72, 760)),
                 menubar: true,
                 skin: useDark ? 'oxide-dark' : 'oxide',
                 content_css: useDark ? 'dark' : 'default',
@@ -137,7 +137,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $error === '') {
 <body>
 
 <div class="w3-bar w3-dark-grey">
-    <div class="w3-content" style="max-width:1100px;">
+    <div class="topbar-inner news-shell">
         <span class="w3-bar-item"><strong><?= esc(tr('Simple CMS')) ?></strong></span>
         <span class="w3-bar-item">
             <?= esc(tr('Logged in as:')) ?>
@@ -151,9 +151,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $error === '') {
     </div>
 </div>
 
-<div class="w3-container" style="max-width:900px; margin:40px auto;">
-    <div class="w3-card w3-white w3-padding-large">
-        <h1><?= esc($isEdit ? tr('Edit article') : tr('Create article')) ?></h1>
+<div class="editor-shell editor-shell--wide">
+    <div class="w3-card w3-white w3-padding-large editor-card">
+        <div class="editor-header">
+            <div>
+                <div class="editorial-kicker">Simple CMS</div>
+                <h1 class="editorial-title editorial-title--compact"><?= esc($isEdit ? tr('Edit article') : tr('Create article')) ?></h1>
+            </div>
+            <a class="w3-button w3-light-grey editor-cancel-inline" href="index.php"><?= esc(tr('Cancel')) ?></a>
+        </div>
 
         <?php if ($error !== ''): ?>
             <div class="w3-panel w3-pale-red w3-border">
@@ -162,7 +168,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $error === '') {
         <?php endif; ?>
 
         <?php if ($error === '' || $article !== null || !$isEdit): ?>
-            <form method="post" class="w3-container" id="article-form">
+            <form method="post" class="editor-form" id="article-form">
                 <p>
                     <label><?= esc(tr('Title')) ?></label>
                     <input
@@ -185,10 +191,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $error === '') {
                 </p>
 
                 <p>
-                    <button class="w3-button w3-blue" type="submit">
+                    <button class="w3-button w3-blue editor-submit" type="submit">
                         <?= esc($isEdit ? tr('Save changes') : tr('Create article')) ?>
                     </button>
-                    <a class="w3-button w3-light-grey" href="index.php"><?= esc(tr('Cancel')) ?></a>
                 </p>
             </form>
         <?php endif; ?>
