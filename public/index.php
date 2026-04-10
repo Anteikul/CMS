@@ -17,6 +17,11 @@ startAppSession();
 $user = currentUser();
 $articles = getAllArticles();
 
+$userVotes = [];
+if ($user && canRateArticles()) {
+    $userVotes = getUserVotesForArticles(array_column($articles, 'id'), (int)$user['id']);
+}
+
 $status = $_GET['status'] ?? '';
 $statusMessage = '';
 
@@ -26,12 +31,6 @@ if ($status === 'created') {
     $statusMessage = 'Article updated successfully.';
 } elseif ($status === 'deleted') {
     $statusMessage = 'Article deleted successfully.';
-} elseif ($status === 'vote_saved') {
-    $statusMessage = 'Your vote was saved.';
-} elseif ($status === 'vote_changed') {
-    $statusMessage = 'Your vote was updated.';
-} elseif ($status === 'vote_unchanged') {
-    $statusMessage = 'You already selected that option.';
 }
 ?>
 <!DOCTYPE html>
@@ -57,12 +56,12 @@ if ($status === 'created') {
                 (<?= esc(roleLabel($user['role'])) ?>)
             </span>
 
-<button id="theme-toggle" class="w3-bar-item theme-toggle w3-right" type="button"></button>
-<a href="logout.php" class="w3-bar-item w3-button topbar-link w3-right">Logout</a>
+            <button id="theme-toggle" class="w3-bar-item theme-toggle w3-right" type="button"></button>
+            <a href="logout.php" class="w3-bar-item w3-button topbar-link w3-right">Logout</a>
 
-<?php if (isAdmin()): ?>
-    <a href="users.php" class="w3-bar-item w3-button topbar-link w3-right">Users</a>
-<?php endif; ?>
+            <?php if (isAdmin()): ?>
+                <a href="users.php" class="w3-bar-item w3-button topbar-link w3-right">Users</a>
+            <?php endif; ?>
 
         <?php else: ?>
             <span class="w3-bar-item">You are browsing as guest.</span>
@@ -117,6 +116,19 @@ if ($status === 'created') {
     <?php endif; ?>
 
     <?php foreach ($articles as $article): ?>
+        <?php
+            $currentVote = $userVotes[(int)$article['id']] ?? '';
+            $likeClass = 'reaction-button like';
+            $dislikeClass = 'reaction-button dislike';
+
+            if ($currentVote === 'like') {
+                $likeClass .= ' selected';
+            }
+
+            if ($currentVote === 'dislike') {
+                $dislikeClass .= ' selected';
+            }
+        ?>
         <div class="w3-card w3-white w3-margin-bottom">
             <div class="w3-container w3-padding-large">
                 <h3><?= esc($article['nadpis']) ?></h3>
@@ -133,23 +145,35 @@ if ($status === 'created') {
                 <hr>
 
                 <div class="reaction-row">
-    <?php if (canRateArticles()): ?>
-        <form method="post" action="rate_article.php" style="display:inline;">
-            <input type="hidden" name="article_id" value="<?= (int)$article['id'] ?>">
-            <input type="hidden" name="vote" value="like">
-            <button class="reaction-button like" type="submit">👍 Like (<?= (int)$article['like'] ?>)</button>
-        </form>
+                    <?php if (canRateArticles()): ?>
+                        <form method="post" action="rate_article.php" style="display:inline;">
+                            <input type="hidden" name="article_id" value="<?= (int)$article['id'] ?>">
+                            <input type="hidden" name="vote" value="like">
+                            <button
+                                class="<?= esc($likeClass) ?>"
+                                type="submit"
+                                aria-pressed="<?= $currentVote === 'like' ? 'true' : 'false' ?>"
+                            >
+                                👍 Like (<?= (int)$article['like'] ?>)
+                            </button>
+                        </form>
 
-        <form method="post" action="rate_article.php" style="display:inline;">
-            <input type="hidden" name="article_id" value="<?= (int)$article['id'] ?>">
-            <input type="hidden" name="vote" value="dislike">
-            <button class="reaction-button dislike" type="submit">👎 Dislike (<?= (int)$article['dislike'] ?>)</button>
-        </form>
-    <?php else: ?>
-        <span><strong>👍 <?= (int)$article['like'] ?></strong></span>
-        <span><strong>👎 <?= (int)$article['dislike'] ?></strong></span>
-    <?php endif; ?>
-</div>
+                        <form method="post" action="rate_article.php" style="display:inline;">
+                            <input type="hidden" name="article_id" value="<?= (int)$article['id'] ?>">
+                            <input type="hidden" name="vote" value="dislike">
+                            <button
+                                class="<?= esc($dislikeClass) ?>"
+                                type="submit"
+                                aria-pressed="<?= $currentVote === 'dislike' ? 'true' : 'false' ?>"
+                            >
+                                👎 Dislike (<?= (int)$article['dislike'] ?>)
+                            </button>
+                        </form>
+                    <?php else: ?>
+                        <span><strong>👍 <?= (int)$article['like'] ?></strong></span>
+                        <span><strong>👎 <?= (int)$article['dislike'] ?></strong></span>
+                    <?php endif; ?>
+                </div>
 
                 <?php if (userCanManageSpecificArticle($user, $article)): ?>
                     <p style="margin-top:12px;">

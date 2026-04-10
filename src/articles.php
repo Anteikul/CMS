@@ -61,6 +61,41 @@ function getArticleById(int $id): ?array
 }
 
 /**
+ * Returns current user's votes for the provided articles.
+ * Result format: [article_id => 'like'|'dislike']
+ */
+function getUserVotesForArticles(array $articleIds, int $userId): array
+{
+    $pdo = getPdo();
+
+    $articleIds = array_values(array_unique(array_map('intval', $articleIds)));
+    $articleIds = array_filter($articleIds, static fn (int $id): bool => $id > 0);
+
+    if ($userId <= 0 || $articleIds === []) {
+        return [];
+    }
+
+    $placeholders = implode(',', array_fill(0, count($articleIds), '?'));
+
+    $params = array_merge([$userId], $articleIds);
+
+    $stmt = $pdo->prepare("
+        SELECT article_id, vote
+        FROM article_votes
+        WHERE user_id = ?
+          AND article_id IN ($placeholders)
+    ");
+    $stmt->execute($params);
+
+    $votes = [];
+    foreach ($stmt->fetchAll() as $row) {
+        $votes[(int)$row['article_id']] = $row['vote'];
+    }
+
+    return $votes;
+}
+
+/**
  * Checks whether the current user can edit/delete this article.
  */
 function userCanManageSpecificArticle(?array $user, array $article): bool
@@ -123,13 +158,15 @@ function deleteArticle(int $id): void
 }
 
 /**
- * Adds one like or dislike to an article.
- */
-/**
  * Saves one vote per user per article.
  * - first vote adds 1 point
- * - same vote again does nothing
- * - opposite vote switches the point
+ * - clicking the same vote again removes it
+ * - clicking the opposite vote switches the vote
+ *
+ * Returns:
+ * - saved
+ * - changed
+ * - removed
  */
 function rateArticle(int $articleId, int $userId, string $type): string
 {
@@ -152,6 +189,9 @@ function rateArticle(int $articleId, int $userId, string $type): string
         $stmt->execute([$articleId, $userId]);
         $existingVote = $stmt->fetch();
 
+        /*
+         * First vote: save it and increase the matching counter.
+         */
         if (!$existingVote) {
             $stmt = $pdo->prepare("
                 INSERT INTO article_votes (article_id, user_id, vote)
@@ -160,9 +200,17 @@ function rateArticle(int $articleId, int $userId, string $type): string
             $stmt->execute([$articleId, $userId, $type]);
 
             if ($type === 'like') {
-                $stmt = $pdo->prepare("UPDATE clanky SET `like` = `like` + 1 WHERE id = ?");
+                $stmt = $pdo->prepare("
+                    UPDATE clanky
+                    SET `like` = `like` + 1
+                    WHERE id = ?
+                ");
             } else {
-                $stmt = $pdo->prepare("UPDATE clanky SET dislike = dislike + 1 WHERE id = ?");
+                $stmt = $pdo->prepare("
+                    UPDATE clanky
+                    SET dislike = dislike + 1
+                    WHERE id = ?
+                ");
             }
             $stmt->execute([$articleId]);
 
@@ -170,11 +218,38 @@ function rateArticle(int $articleId, int $userId, string $type): string
             return 'saved';
         }
 
+        /*
+         * Clicking the same vote again removes the vote completely.
+         */
         if ($existingVote['vote'] === $type) {
+            $stmt = $pdo->prepare("
+                DELETE FROM article_votes
+                WHERE id = ?
+            ");
+            $stmt->execute([$existingVote['id']]);
+
+            if ($type === 'like') {
+                $stmt = $pdo->prepare("
+                    UPDATE clanky
+                    SET `like` = GREATEST(`like` - 1, 0)
+                    WHERE id = ?
+                ");
+            } else {
+                $stmt = $pdo->prepare("
+                    UPDATE clanky
+                    SET dislike = GREATEST(dislike - 1, 0)
+                    WHERE id = ?
+                ");
+            }
+            $stmt->execute([$articleId]);
+
             $pdo->commit();
-            return 'unchanged';
+            return 'removed';
         }
 
+        /*
+         * Opposite vote: switch the existing vote.
+         */
         $stmt = $pdo->prepare("
             UPDATE article_votes
             SET vote = ?
@@ -183,19 +258,34 @@ function rateArticle(int $articleId, int $userId, string $type): string
         $stmt->execute([$type, $existingVote['id']]);
 
         if ($existingVote['vote'] === 'like') {
-            $stmt = $pdo->prepare("UPDATE clanky SET `like` = `like` - 1 WHERE id = ?");
+            $stmt = $pdo->prepare("
+                UPDATE clanky
+                SET `like` = GREATEST(`like` - 1, 0)
+                WHERE id = ?
+            ");
             $stmt->execute([$articleId]);
-        } else {
-            $stmt = $pdo->prepare("UPDATE clanky SET dislike = dislike - 1 WHERE id = ?");
-            $stmt->execute([$articleId]);
-        }
 
-        if ($type === 'like') {
-            $stmt = $pdo->prepare("UPDATE clanky SET `like` = `like` + 1 WHERE id = ?");
+            $stmt = $pdo->prepare("
+                UPDATE clanky
+                SET dislike = dislike + 1
+                WHERE id = ?
+            ");
+            $stmt->execute([$articleId]);
         } else {
-            $stmt = $pdo->prepare("UPDATE clanky SET dislike = dislike + 1 WHERE id = ?");
+            $stmt = $pdo->prepare("
+                UPDATE clanky
+                SET dislike = GREATEST(dislike - 1, 0)
+                WHERE id = ?
+            ");
+            $stmt->execute([$articleId]);
+
+            $stmt = $pdo->prepare("
+                UPDATE clanky
+                SET `like` = `like` + 1
+                WHERE id = ?
+            ");
+            $stmt->execute([$articleId]);
         }
-        $stmt->execute([$articleId]);
 
         $pdo->commit();
         return 'changed';

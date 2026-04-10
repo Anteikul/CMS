@@ -46,17 +46,7 @@ if ($vote !== 'like' && $vote !== 'dislike') {
     exit;
 }
 
-$result = rateArticle($articleId, (int)$user['id'], $vote);
+rateArticle($articleId, (int)$user['id'], $vote);
 
-if ($result === 'saved') {
-    header('Location: index.php?status=vote_saved');
-    exit;
-}
-
-if ($result === 'changed') {
-    header('Location: index.php?status=vote_changed');
-    exit;
-}
-
-header('Location: index.php?status=vote_unchanged');
+header('Location: index.php');
 exit;

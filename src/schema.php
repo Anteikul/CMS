@@ -4,27 +4,16 @@ declare(strict_types=1);
 require_once __DIR__ . '/db.php';
 
 /**
- * Ensures that the CMS schema exists.
+ * Ensures that the CMS database schema exists.
+ * This function is called automatically from getPdo(),
+ * so missing tables should be recreated on normal page load.
  */
 function ensureCmsSchema(PDO $pdo): void
 {
-
-    $pdo->exec("
-    CREATE TABLE IF NOT EXISTS article_votes (
-        id INT AUTO_INCREMENT PRIMARY KEY,
-        article_id INT NOT NULL,
-        user_id INT NOT NULL,
-        vote ENUM('like', 'dislike') NOT NULL,
-        created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-        updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-        UNIQUE KEY uniq_article_user (article_id, user_id),
-        CONSTRAINT fk_article_votes_article
-            FOREIGN KEY (article_id) REFERENCES clanky(id) ON DELETE CASCADE,
-        CONSTRAINT fk_article_votes_user
-            FOREIGN KEY (user_id) REFERENCES autori(id) ON DELETE CASCADE
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
-");
-
+    /*
+     * 1) First create authors table,
+     * because articles depend on authors.
+     */
     $pdo->exec("
         CREATE TABLE IF NOT EXISTS autori (
             id INT AUTO_INCREMENT PRIMARY KEY,
@@ -36,6 +25,10 @@ function ensureCmsSchema(PDO $pdo): void
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
     ");
 
+    /*
+     * 2) Then create articles table,
+     * because votes depend on articles.
+     */
     $pdo->exec("
         CREATE TABLE IF NOT EXISTS clanky (
             id INT AUTO_INCREMENT PRIMARY KEY,
@@ -45,53 +38,75 @@ function ensureCmsSchema(PDO $pdo): void
             datum_cas DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
             `like` INT NOT NULL DEFAULT 0,
             dislike INT NOT NULL DEFAULT 0,
-            CONSTRAINT fk_clanky_autor FOREIGN KEY (autor)
-                REFERENCES autori(id)
+            CONSTRAINT fk_clanky_autor
+                FOREIGN KEY (autor) REFERENCES autori(id)
+                ON DELETE CASCADE
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+    ");
+
+    /*
+     * 3) Finally create votes table,
+     * because it references both articles and authors.
+     */
+    $pdo->exec("
+        CREATE TABLE IF NOT EXISTS article_votes (
+            id INT AUTO_INCREMENT PRIMARY KEY,
+            article_id INT NOT NULL,
+            user_id INT NOT NULL,
+            vote ENUM('like', 'dislike') NOT NULL,
+            created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+            UNIQUE KEY uniq_article_user (article_id, user_id),
+            CONSTRAINT fk_article_votes_article
+                FOREIGN KEY (article_id) REFERENCES clanky(id)
+                ON DELETE CASCADE,
+            CONSTRAINT fk_article_votes_user
+                FOREIGN KEY (user_id) REFERENCES autori(id)
                 ON DELETE CASCADE
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
     ");
 }
 
 /**
- * Seeds demo data only if there are no users.
+ * Ensures that the CMS has at least basic demo data.
+ * This version is more robust than the original one:
+ * - if some users are missing, it recreates them
+ * - if there are no articles, it recreates demo articles
  */
 function ensureCmsSeedData(PDO $pdo): void
 {
-    $count = (int)$pdo->query("SELECT COUNT(*) AS cnt FROM autori")->fetch()['cnt'];
-
-    if ($count > 0) {
-        return;
-    }
-
-    $insertUser = $pdo->prepare("
-        INSERT INTO autori (jmeno, prijmeni, mail, heslo, role)
-        VALUES (?, ?, ?, ?, ?)
-    ");
-
-    $insertUser->execute([
+    $adminId  = ensureDemoUser(
+        $pdo,
         'Admin',
         'User',
         'admin@example.com',
-        password_hash('admin123', PASSWORD_DEFAULT),
+        'admin123',
         'admin'
-    ]);
-    $adminId = (int)$pdo->lastInsertId();
+    );
 
-    $insertUser->execute([
+    $editorId = ensureDemoUser(
+        $pdo,
         'Eva',
         'Editor',
         'editor@example.com',
-        password_hash('editor123', PASSWORD_DEFAULT),
+        'editor123',
         'redaktor'
-    ]);
+    );
 
-    $insertUser->execute([
+    $readerId = ensureDemoUser(
+        $pdo,
         'Robert',
         'Reader',
         'reader@example.com',
-        password_hash('reader123', PASSWORD_DEFAULT),
+        'reader123',
         'ctenar'
-    ]);
+    );
+
+    $articleCount = (int)$pdo->query("SELECT COUNT(*) AS cnt FROM clanky")->fetch()['cnt'];
+
+    if ($articleCount > 0) {
+        return;
+    }
 
     $insertArticle = $pdo->prepare("
         INSERT INTO clanky (nadpis, obsah, autor, `like`, dislike)
@@ -105,4 +120,62 @@ function ensureCmsSeedData(PDO $pdo): void
         0,
         0
     ]);
+
+    $insertArticle->execute([
+        'Editor test article',
+        '<p>This sample article belongs to the editor account and can be used for testing role permissions.</p>',
+        $editorId,
+        0,
+        0
+    ]);
+
+    $insertArticle->execute([
+        'Reader information',
+        '<p>The reader account can only read articles and use like or dislike.</p>',
+        $readerId,
+        0,
+        0
+    ]);
+}
+
+/**
+ * Ensures that one demo user exists.
+ * If the user already exists (by e-mail), returns its ID.
+ * If not, creates it and returns the new ID.
+ */
+function ensureDemoUser(
+    PDO $pdo,
+    string $firstName,
+    string $lastName,
+    string $email,
+    string $password,
+    string $role
+): int {
+    $select = $pdo->prepare("
+        SELECT id
+        FROM autori
+        WHERE mail = ?
+        LIMIT 1
+    ");
+    $select->execute([$email]);
+
+    $existing = $select->fetch();
+
+    if ($existing) {
+        return (int)$existing['id'];
+    }
+
+    $insert = $pdo->prepare("
+        INSERT INTO autori (jmeno, prijmeni, mail, heslo, role)
+        VALUES (?, ?, ?, ?, ?)
+    ");
+    $insert->execute([
+        $firstName,
+        $lastName,
+        $email,
+        password_hash($password, PASSWORD_DEFAULT),
+        $role
+    ]);
+
+    return (int)$pdo->lastInsertId();
 }

@@ -194,3 +194,26 @@ body.theme-dark hr {
 .reaction-button.dislike {
     border-color: #ef6c00;
 }
+
+.reaction-button.selected {
+    font-weight: bold;
+    transform: translateY(-1px);
+    box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.08);
+}
+
+.reaction-button.like.selected {
+    background-color: #2e7d32;
+    color: #ffffff;
+    border-color: #2e7d32;
+}
+
+.reaction-button.dislike.selected {
+    background-color: #ef6c00;
+    color: #ffffff;
+    border-color: #ef6c00;
+}
+
+.reaction-note {
+    font-size: 14px;
+    color: var(--muted);
+}
