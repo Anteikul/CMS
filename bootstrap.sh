@@ -8,6 +8,7 @@ CONFIG_DIR="$PROJECT_ROOT/config"
 CONFIG_FILE="$CONFIG_DIR/config.php"
 UPLOAD_DIR="$PUBLIC_ROOT/assets/uploads"
 STORAGE_DIR="$PROJECT_ROOT/storage"
+LOCK_FILE="$STORAGE_DIR/install.lock"
 
 DB_HOST="${DB_HOST:-localhost}"
 DB_NAME="${DB_NAME:-cms_db}"
@@ -15,7 +16,7 @@ DB_USER="${DB_USER:-cms_user}"
 DB_PASS="${DB_PASS:-CmsPass123!}"
 APP_URL="${APP_URL:-http://localhost}"
 
-echo "[1/8] Installing required packages..."
+echo "[1/9] Installing required packages..."
 apt update
 apt install -y \
     apache2 \
@@ -33,14 +34,14 @@ apt install -y \
     php-zip \
     php-gd
 
-echo "[2/8] Enabling Apache modules/config..."
+echo "[2/9] Enabling Apache modules/config..."
 a2enmod rewrite
 a2enconf adminer
 
-echo "[3/8] Creating directories..."
+echo "[3/9] Creating directories..."
 mkdir -p "$CONFIG_DIR" "$STORAGE_DIR/logs" "$UPLOAD_DIR"
 
-echo "[4/8] Writing Apache virtual host..."
+echo "[4/9] Writing Apache virtual host..."
 cat > "$APACHE_SITE" <<EOF
 <VirtualHost *:80>
     ServerAdmin root@localhost
@@ -60,12 +61,12 @@ EOF
 a2dissite 000-default.conf || true
 a2ensite cms.conf
 
-echo "[5/8] Starting services..."
+echo "[5/9] Starting services..."
 systemctl enable apache2 mariadb
 systemctl restart mariadb
 systemctl restart apache2
 
-echo "[6/8] Creating database and database user if needed..."
+echo "[6/9] Creating database and database user if needed..."
 mariadb <<SQL
 CREATE DATABASE IF NOT EXISTS \`${DB_NAME}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 CREATE USER IF NOT EXISTS '${DB_USER}'@'localhost' IDENTIFIED BY '${DB_PASS}';
@@ -74,7 +75,7 @@ GRANT CREATE ON *.* TO '${DB_USER}'@'localhost';
 FLUSH PRIVILEGES;
 SQL
 
-echo "[7/8] Writing config/config.php..."
+echo "[7/9] Writing config/config.php..."
 cat > "$CONFIG_FILE" <<EOF
 <?php
 return [
@@ -87,10 +88,14 @@ return [
 ];
 EOF
 
-echo "[8/8] Fixing permissions..."
+echo "[8/9] Creating installation lock..."
+echo "Installed by bootstrap on $(date '+%Y-%m-%d %H:%M:%S')" > "$LOCK_FILE"
+
+echo "[9/9] Fixing permissions..."
 chown -R www-data:www-data "$CONFIG_DIR" "$STORAGE_DIR" "$UPLOAD_DIR"
 chmod -R 775 "$CONFIG_DIR" "$STORAGE_DIR" "$UPLOAD_DIR"
 chmod -R 755 "$PROJECT_ROOT"
+chmod 664 "$LOCK_FILE"
 
 echo
 echo "Bootstrap finished."
