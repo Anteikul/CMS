@@ -1,1 +1,9 @@
 notes.md
+config/config.php
+storage/install.lock
+storage/logs/
+public/assets/uploads/
+public/assets/tinymce_*.zip
+
+.DS_Store
+Thumbs.db

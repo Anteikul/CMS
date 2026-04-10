@@ -37,12 +37,14 @@ if ($status === 'created') {
 <!DOCTYPE html>
 <html lang="en">
 <head>
+    <link rel="stylesheet" href="https://www.w3schools.com/w3css/4/w3.css">
+    <link rel="stylesheet" href="assets/css/app.css">
+    <script src="assets/js/theme.js" defer></script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>User Administration - CMS</title>
-    <link rel="stylesheet" href="https://www.w3schools.com/w3css/4/w3.css">
 </head>
-<body class="w3-light-grey">
+<body>
 
 <div class="w3-bar w3-dark-grey">
     <div class="w3-content" style="max-width:1200px;">
@@ -52,8 +54,10 @@ if ($status === 'created') {
             <strong><?= esc($user['first_name'] . ' ' . $user['last_name']) ?></strong>
             (<?= esc(roleLabel($user['role'])) ?>)
         </span>
-        <a href="logout.php" class="w3-bar-item w3-button w3-right">Logout</a>
-        <a href="index.php" class="w3-bar-item w3-button w3-right">Homepage</a>
+<button id="theme-toggle" class="w3-bar-item theme-toggle w3-right" type="button"></button>
+<a href="logout.php" class="w3-bar-item w3-button topbar-link w3-right">Logout</a>
+<a href="index.php" class="w3-bar-item w3-button topbar-link w3-right">Homepage</a>
+        
     </div>
 </div>
 

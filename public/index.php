@@ -39,16 +39,10 @@ if ($status === 'created') {
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>CMS Homepage</title>
     <link rel="stylesheet" href="https://www.w3schools.com/w3css/4/w3.css">
-    <style>
-    .article-content img {
-        max-width: 100%;
-        height: auto;
-        display: block;
-        margin: 12px 0;
-    }
-</style>
+    <link rel="stylesheet" href="assets/css/app.css">
+    <script src="assets/js/theme.js" defer></script>
 </head>
-<body class="w3-light-grey">
+<body>
 
 <div class="w3-bar w3-dark-grey">
     <div class="w3-content" style="max-width:1100px;">
@@ -61,14 +55,16 @@ if ($status === 'created') {
                 (<?= esc(roleLabel($user['role'])) ?>)
             </span>
 
-            <a href="logout.php" class="w3-bar-item w3-button w3-right">Logout</a>
+<button id="theme-toggle" class="w3-bar-item theme-toggle w3-right" type="button"></button>
+<a href="logout.php" class="w3-bar-item w3-button topbar-link w3-right">Logout</a>
 
-            <?php if (isAdmin()): ?>
-                <a href="users.php" class="w3-bar-item w3-button w3-right">Users</a>
-            <?php endif; ?>
+<?php if (isAdmin()): ?>
+    <a href="users.php" class="w3-bar-item w3-button topbar-link w3-right">Users</a>
+<?php endif; ?>
 
         <?php else: ?>
             <span class="w3-bar-item">You are browsing as guest.</span>
+            <button id="theme-toggle" class="w3-bar-item theme-toggle w3-right" type="button"></button>
             <a href="login.php" class="w3-bar-item w3-button w3-right">Login</a>
         <?php endif; ?>
     </div>
@@ -134,25 +130,24 @@ if ($status === 'created') {
 
                 <hr>
 
-                <p>
-                    👍 Likes: <strong><?= (int)$article['like'] ?></strong>
-                    &nbsp;&nbsp;
-                    👎 Dislikes: <strong><?= (int)$article['dislike'] ?></strong>
-                </p>
+                <div class="reaction-row">
+    <?php if (canRateArticles()): ?>
+        <form method="post" action="rate_article.php" style="display:inline;">
+            <input type="hidden" name="article_id" value="<?= (int)$article['id'] ?>">
+            <input type="hidden" name="vote" value="like">
+            <button class="reaction-button like" type="submit">👍 Like (<?= (int)$article['like'] ?>)</button>
+        </form>
 
-                <?php if (canRateArticles()): ?>
-                    <form method="post" action="rate_article.php" style="display:inline;">
-                        <input type="hidden" name="article_id" value="<?= (int)$article['id'] ?>">
-                        <input type="hidden" name="vote" value="like">
-                        <button class="w3-button w3-small w3-green" type="submit">👍 Like</button>
-                    </form>
-
-                    <form method="post" action="rate_article.php" style="display:inline;">
-                        <input type="hidden" name="article_id" value="<?= (int)$article['id'] ?>">
-                        <input type="hidden" name="vote" value="dislike">
-                        <button class="w3-button w3-small w3-orange" type="submit">👎 Dislike</button>
-                    </form>
-                <?php endif; ?>
+        <form method="post" action="rate_article.php" style="display:inline;">
+            <input type="hidden" name="article_id" value="<?= (int)$article['id'] ?>">
+            <input type="hidden" name="vote" value="dislike">
+            <button class="reaction-button dislike" type="submit">👎 Dislike (<?= (int)$article['dislike'] ?>)</button>
+        </form>
+    <?php else: ?>
+        <span><strong>👍 <?= (int)$article['like'] ?></strong></span>
+        <span><strong>👎 <?= (int)$article['dislike'] ?></strong></span>
+    <?php endif; ?>
+</div>
 
                 <?php if (userCanManageSpecificArticle($user, $article)): ?>
                     <p style="margin-top:12px;">

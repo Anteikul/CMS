@@ -37,18 +37,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<link rel="stylesheet" href="https://www.w3schools.com/w3css/4/w3.css">
+<link rel="stylesheet" href="assets/css/app.css">
+<script src="assets/js/theme.js" defer></script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Login - CMS</title>
-    <link rel="stylesheet" href="https://www.w3schools.com/w3css/4/w3.css">
 </head>
-<body class="w3-light-grey">
+<body>
 
 <div class="w3-container" style="max-width:700px; margin:40px auto;">
     <div class="w3-card w3-white w3-padding-large">
         <h1>Login</h1>
         <p>Please sign in to access role-based features of the CMS.</p>
-
         <?php if ($error !== ''): ?>
             <div class="w3-panel w3-pale-red w3-border">
                 <p><?= esc($error) ?></p>
@@ -72,14 +73,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             </p>
         </form>
 
-        <div class="w3-panel w3-pale-blue w3-border" style="margin-top:24px;">
-            <p><strong>Demo accounts for testing:</strong></p>
-            <ul>
-                <li><strong>Editor:</strong> editor@example.com / editor123</li>
-                <li><strong>Reader:</strong> reader@example.com / reader123</li>
-            </ul>
-            <p>You can also use the administrator account you created during installation.</p>
-        </div>
+
     </div>
 </div>
 
