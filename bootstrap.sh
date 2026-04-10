@@ -16,7 +16,7 @@ DB_USER="${DB_USER:-cms_user}"
 DB_PASS="${DB_PASS:-CmsPass123!}"
 APP_URL="${APP_URL:-http://localhost}"
 
-echo "[1/9] Installing required packages..."
+echo "[1/7] Installing required packages..."
 apt update
 apt install -y \
     apache2 \
@@ -34,14 +34,14 @@ apt install -y \
     php-zip \
     php-gd
 
-echo "[2/9] Enabling Apache modules/config..."
+echo "[2/7] Enabling Apache modules/config..."
 a2enmod rewrite
 a2enconf adminer
 
-echo "[3/9] Creating directories..."
+echo "[3/7] Creating directories..."
 mkdir -p "$CONFIG_DIR" "$STORAGE_DIR/logs" "$UPLOAD_DIR"
 
-echo "[4/9] Writing Apache virtual host..."
+echo "[4/7] Writing Apache virtual host..."
 cat > "$APACHE_SITE" <<EOF
 <VirtualHost *:80>
     ServerAdmin root@localhost
@@ -61,12 +61,12 @@ EOF
 a2dissite 000-default.conf || true
 a2ensite cms.conf
 
-echo "[5/9] Starting services..."
+echo "[5/7] Starting services..."
 systemctl enable apache2 mariadb
 systemctl restart mariadb
 systemctl restart apache2
 
-echo "[6/9] Creating database and database user if needed..."
+echo "[6/7] Creating database and database user if needed..."
 mariadb <<SQL
 CREATE DATABASE IF NOT EXISTS \`${DB_NAME}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 CREATE USER IF NOT EXISTS '${DB_USER}'@'localhost' IDENTIFIED BY '${DB_PASS}';
