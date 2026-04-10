@@ -80,6 +80,21 @@ function updateCmsUserRole(int $id, string $role): void
 }
 
 /**
+ * Updates user public profile data.
+ */
+function updateCmsUserProfile(int $id, string $firstName, string $lastName, string $email): void
+{
+    $pdo = getPdo();
+
+    $stmt = $pdo->prepare("
+        UPDATE autori
+        SET jmeno = ?, prijmeni = ?, mail = ?
+        WHERE id = ?
+    ");
+    $stmt->execute([$firstName, $lastName, $email, $id]);
+}
+
+/**
  * Updates user password.
  */
 function updateCmsUserPassword(int $id, string $newPassword): void
@@ -121,6 +136,25 @@ function cmsUserEmailExists(string $email): bool
         WHERE mail = ?
     ");
     $stmt->execute([$email]);
+
+    $row = $stmt->fetch();
+
+    return ((int)$row['cnt']) > 0;
+}
+
+/**
+ * Checks whether e-mail already exists for another user.
+ */
+function cmsUserEmailExistsExceptId(string $email, int $userId): bool
+{
+    $pdo = getPdo();
+
+    $stmt = $pdo->prepare("
+        SELECT COUNT(*) AS cnt
+        FROM autori
+        WHERE mail = ? AND id <> ?
+    ");
+    $stmt->execute([$email, $userId]);
 
     $row = $stmt->fetch();
 

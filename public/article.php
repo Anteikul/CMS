@@ -108,6 +108,7 @@ $selfReturnTo = 'article.php?id=' . $articleId . '&return_to=' . rawurlencode($r
             <button id="theme-toggle" class="w3-bar-item theme-toggle w3-right" type="button"></button>
             <a href="login.php" class="w3-bar-item w3-button w3-right">Login</a>
             <a href="register.php" class="w3-bar-item w3-button w3-right">Register</a>
+            <a href="profile.php" class="w3-bar-item w3-button topbar-link w3-right">My profile</a>
         <?php endif; ?>
     </div>
 </div>

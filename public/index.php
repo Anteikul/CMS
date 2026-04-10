@@ -12,17 +12,46 @@ if (!file_exists($configFile) || !file_exists($lockFile)) {
 require_once __DIR__ . '/../src/auth.php';
 require_once __DIR__ . '/../src/articles.php';
 
+function buildIndexReturnTo(string $search, string $sort, string $anchor = ''): string
+{
+    $params = [];
+
+    if ($search !== '') {
+        $params['q'] = $search;
+    }
+
+    if ($sort !== 'newest') {
+        $params['sort'] = $sort;
+    }
+
+    $url = 'index.php';
+
+    if ($params !== []) {
+        $url .= '?' . http_build_query($params);
+    }
+
+    if ($anchor !== '') {
+        $url .= '#' . $anchor;
+    }
+
+    return $url;
+}
+
 startAppSession();
 
 $user = currentUser();
-$articles = getAllArticles();
+
+$search = trim((string)($_GET['q'] ?? ''));
+$sort = normalizeArticleSort((string)($_GET['sort'] ?? 'newest'));
+
+$articles = getAllArticles($search, $sort);
 
 $userVotes = [];
 if ($user && canRateArticles()) {
     $userVotes = getUserVotesForArticles(array_column($articles, 'id'), (int)$user['id']);
 }
 
-$status = $_GET['status'] ?? '';
+$status = (string)($_GET['status'] ?? '');
 $statusMessage = '';
 
 if ($status === 'created') {
@@ -58,6 +87,7 @@ if ($status === 'created') {
 
             <button id="theme-toggle" class="w3-bar-item theme-toggle w3-right" type="button"></button>
             <a href="logout.php" class="w3-bar-item w3-button topbar-link w3-right">Logout</a>
+            <a href="profile.php" class="w3-bar-item w3-button topbar-link w3-right">My profile</a>
 
             <?php if (isAdmin()): ?>
                 <a href="users.php" class="w3-bar-item w3-button topbar-link w3-right">Users</a>
@@ -108,18 +138,55 @@ if ($status === 'created') {
         <?php endif; ?>
     </div>
 
+    <div class="w3-card w3-white w3-padding-large" style="margin-top:24px;">
+        <h2 style="margin-top:0;">Search and sort articles</h2>
+
+        <form method="get" class="w3-row-padding">
+            <div class="w3-half">
+                <label for="q">Search</label>
+                <input
+                    id="q"
+                    class="w3-input w3-border"
+                    type="text"
+                    name="q"
+                    value="<?= esc($search) ?>"
+                    placeholder="Search by title or content"
+                >
+            </div>
+
+            <div class="w3-half">
+                <label for="sort">Sort by</label>
+                <select id="sort" class="w3-select w3-border" name="sort">
+                    <option value="newest" <?= $sort === 'newest' ? 'selected' : '' ?>>Newest first</option>
+                    <option value="oldest" <?= $sort === 'oldest' ? 'selected' : '' ?>>Oldest first</option>
+                    <option value="most_liked" <?= $sort === 'most_liked' ? 'selected' : '' ?>>Most liked</option>
+                </select>
+            </div>
+
+            <div class="w3-col s12" style="margin-top:12px;">
+                <button class="w3-button w3-blue" type="submit">Apply</button>
+                <a class="w3-button w3-light-grey" href="index.php">Reset</a>
+            </div>
+        </form>
+    </div>
+
     <h2 id="articles-list" style="margin-top:24px;">Articles</h2>
 
     <?php if (!$articles): ?>
         <div class="w3-card w3-white w3-padding">
-            <p>No articles found.</p>
+            <?php if ($search !== ''): ?>
+                <p>No articles match your search.</p>
+            <?php else: ?>
+                <p>No articles found.</p>
+            <?php endif; ?>
         </div>
     <?php endif; ?>
 
     <?php foreach ($articles as $article): ?>
         <?php
             $articleAnchor = 'article-' . (int)$article['id'];
-            $articleReturnTo = 'index.php#' . $articleAnchor;
+            $articleReturnTo = buildIndexReturnTo($search, $sort, $articleAnchor);
+            $listReturnTo = buildIndexReturnTo($search, $sort, 'articles-list');
             $articleDetailUrl = 'article.php?id=' . (int)$article['id'] . '&return_to=' . rawurlencode($articleReturnTo);
 
             $currentVote = $userVotes[(int)$article['id']] ?? '';
@@ -143,20 +210,18 @@ if ($status === 'created') {
                     Published: <?= esc($article['datum_cas']) ?>
                 </p>
 
-                <div class="w3-container w3-padding-0 article-content">
-                    <?php if (articleNeedsReadMore($article['obsah'], 150)): ?>
-    <div class="article-content article-preview-clamped">
-        <?= $article['obsah'] ?>
-    </div>
-    <p style="margin-top:12px;">
-        <a class="w3-button w3-small w3-blue" href="<?= esc($articleDetailUrl) ?>">Read more</a>
-    </p>
-<?php else: ?>
-    <div class="article-content">
-        <?= $article['obsah'] ?>
-    </div>
-<?php endif; ?>
-                </div>
+                <?php if (articleNeedsReadMore($article['obsah'], 150)): ?>
+                    <div class="article-content article-preview-clamped">
+                        <?= $article['obsah'] ?>
+                    </div>
+                    <p style="margin-top:12px;">
+                        <a class="w3-button w3-small w3-blue" href="<?= esc($articleDetailUrl) ?>">Read more</a>
+                    </p>
+                <?php else: ?>
+                    <div class="article-content">
+                        <?= $article['obsah'] ?>
+                    </div>
+                <?php endif; ?>
 
                 <hr>
 
@@ -209,7 +274,7 @@ if ($status === 'created') {
                             onsubmit="return confirm('Are you sure you want to delete this article?');"
                         >
                             <input type="hidden" name="article_id" value="<?= (int)$article['id'] ?>">
-                            <input type="hidden" name="return_to" value="index.php#articles-list">
+                            <input type="hidden" name="return_to" value="<?= esc($listReturnTo) ?>">
                             <button class="w3-button w3-small w3-red" type="submit">Delete</button>
                         </form>
                     </p>

@@ -69,6 +69,7 @@ if ($status === 'created') {
         <button id="theme-toggle" class="w3-bar-item theme-toggle w3-right" type="button"></button>
         <a href="logout.php" class="w3-bar-item w3-button topbar-link w3-right">Logout</a>
         <a href="index.php" class="w3-bar-item w3-button topbar-link w3-right">Homepage</a>
+        <a href="profile.php" class="w3-bar-item w3-button topbar-link w3-right">My profile</a>
     </div>
 </div>
 
@@ -142,9 +143,7 @@ if ($status === 'created') {
                             </form>
 
                             <?php if ((int)$row['id'] === (int)$user['id']): ?>
-                                <div class="w3-text-grey" style="margin-top:6px;">
-                                    <em>This is your account.</em>
-                                </div>
+
                             <?php endif; ?>
                         </td>
 

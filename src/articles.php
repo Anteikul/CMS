@@ -5,13 +5,27 @@ require_once __DIR__ . '/db.php';
 require_once __DIR__ . '/auth.php';
 
 /**
- * Returns all articles with author information.
+ * Normalizes allowed article sort values.
  */
-function getAllArticles(): array
+function normalizeArticleSort(string $sort): string
+{
+    $allowed = ['newest', 'oldest', 'most_liked'];
+
+    return in_array($sort, $allowed, true) ? $sort : 'newest';
+}
+
+/**
+ * Returns all articles with author information.
+ * Supports optional search and sorting.
+ */
+function getAllArticles(string $search = '', string $sort = 'newest'): array
 {
     $pdo = getPdo();
 
-    $stmt = $pdo->query("
+    $search = trim($search);
+    $sort = normalizeArticleSort($sort);
+
+    $sql = "
         SELECT
             c.id,
             c.nadpis,
@@ -24,8 +38,34 @@ function getAllArticles(): array
             a.prijmeni
         FROM clanky c
         INNER JOIN autori a ON c.autor = a.id
-        ORDER BY c.datum_cas DESC, c.id DESC
-    ");
+    ";
+
+    $params = [];
+
+    if ($search !== '') {
+        $sql .= "
+            WHERE
+                c.nadpis LIKE ?
+                OR c.obsah LIKE ?
+                OR CONCAT(a.jmeno, ' ', a.prijmeni) LIKE ?
+        ";
+
+        $searchLike = '%' . $search . '%';
+        $params[] = $searchLike;
+        $params[] = $searchLike;
+        $params[] = $searchLike;
+    }
+
+    if ($sort === 'oldest') {
+        $sql .= " ORDER BY c.datum_cas ASC, c.id ASC";
+    } elseif ($sort === 'most_liked') {
+        $sql .= " ORDER BY c.`like` DESC, c.dislike ASC, c.datum_cas DESC, c.id DESC";
+    } else {
+        $sql .= " ORDER BY c.datum_cas DESC, c.id DESC";
+    }
+
+    $stmt = $pdo->prepare($sql);
+    $stmt->execute($params);
 
     return $stmt->fetchAll();
 }
@@ -169,18 +209,6 @@ function cmsTextLength(string $text): int
 }
 
 /**
- * Returns substring with UTF-8 support when available.
- */
-function cmsTextSlice(string $text, int $start, int $length): string
-{
-    if (function_exists('mb_substr')) {
-        return mb_substr($text, $start, $length, 'UTF-8');
-    }
-
-    return substr($text, $start, $length);
-}
-
-/**
  * Converts article HTML to normalized plain text for previews.
  */
 function getArticlePlainText(string $html): string
@@ -197,23 +225,6 @@ function getArticlePlainText(string $html): string
 function articleNeedsReadMore(string $html, int $limit = 150): bool
 {
     return cmsTextLength(getArticlePlainText($html)) > $limit;
-}
-
-/**
- * Returns a safe short text preview for homepage listing.
- */
-function getArticleExcerpt(string $html, int $limit = 150): string
-{
-    $text = getArticlePlainText($html);
-
-    if (cmsTextLength($text) <= $limit) {
-        return $text;
-    }
-
-    $excerpt = cmsTextSlice($text, 0, $limit);
-    $excerpt = rtrim($excerpt, " \t\n\r\0\x0B.,;:!?-");
-
-    return $excerpt . '...';
 }
 
 /**
