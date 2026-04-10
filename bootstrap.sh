@@ -75,20 +75,11 @@ GRANT CREATE ON *.* TO '${DB_USER}'@'localhost';
 FLUSH PRIVILEGES;
 SQL
 
-<?php
-return [
-    'db_host' => '${DB_HOST}',
-    'db_name' => '${DB_NAME}',
-    'db_user' => '${DB_USER}',
-    'db_pass' => '${DB_PASS}',
-    'app_url' => '${APP_URL}',
-    'installed' => true,
-];
-EOF
 
-
-echo "[9/9] Fixing permissions..."
+echo "[7/7] Fixing permissions..."
 chown -R www-data:www-data "$CONFIG_DIR" "$STORAGE_DIR" "$UPLOAD_DIR"
+mkdir $CONFIG_DIR
+mkdir $STORAGE_DIR
 chmod -R 775 "$CONFIG_DIR" "$STORAGE_DIR" "$UPLOAD_DIR"
 chmod -R 755 "$PROJECT_ROOT"
 chmod 664 "$LOCK_FILE"
