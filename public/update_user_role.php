@@ -34,6 +34,11 @@ if ($userId <= 0 || !isValidCmsRole($role)) {
     exit;
 }
 
+if ($userId === (int)$user['id']) {
+    header('Location: users.php');
+    exit;
+}
+
 $targetUser = getUserById($userId);
 
 if (!$targetUser) {
@@ -42,10 +47,6 @@ if (!$targetUser) {
 }
 
 updateCmsUserRole($userId, $role);
-
-if ($userId === (int)$user['id']) {
-    $_SESSION['user']['role'] = $role;
-}
 
 header('Location: users.php?status=role_updated');
 exit;

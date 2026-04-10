@@ -14,7 +14,9 @@ require_once __DIR__ . '/../src/articles.php';
 
 startAppSession();
 
-if (!canRateArticles()) {
+$user = currentUser();
+
+if (!$user || !canRateArticles()) {
     header('Location: index.php');
     exit;
 }
@@ -44,12 +46,17 @@ if ($vote !== 'like' && $vote !== 'dislike') {
     exit;
 }
 
-rateArticle($articleId, $vote);
+$result = rateArticle($articleId, (int)$user['id'], $vote);
 
-if ($vote === 'like') {
-    header('Location: index.php?status=liked');
+if ($result === 'saved') {
+    header('Location: index.php?status=vote_saved');
     exit;
 }
 
-header('Location: index.php?status=disliked');
+if ($result === 'changed') {
+    header('Location: index.php?status=vote_changed');
+    exit;
+}
+
+header('Location: index.php?status=vote_unchanged');
 exit;

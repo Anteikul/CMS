@@ -125,21 +125,84 @@ function deleteArticle(int $id): void
 /**
  * Adds one like or dislike to an article.
  */
-function rateArticle(int $articleId, string $type): void
+/**
+ * Saves one vote per user per article.
+ * - first vote adds 1 point
+ * - same vote again does nothing
+ * - opposite vote switches the point
+ */
+function rateArticle(int $articleId, int $userId, string $type): string
 {
     $pdo = getPdo();
 
-    if ($type === 'like') {
-        $stmt = $pdo->prepare("UPDATE clanky SET `like` = `like` + 1 WHERE id = ?");
-        $stmt->execute([$articleId]);
-        return;
+    if ($type !== 'like' && $type !== 'dislike') {
+        throw new InvalidArgumentException('Invalid rating type.');
     }
 
-    if ($type === 'dislike') {
-        $stmt = $pdo->prepare("UPDATE clanky SET dislike = dislike + 1 WHERE id = ?");
-        $stmt->execute([$articleId]);
-        return;
-    }
+    $pdo->beginTransaction();
 
-    throw new InvalidArgumentException('Invalid rating type.');
+    try {
+        $stmt = $pdo->prepare("
+            SELECT id, vote
+            FROM article_votes
+            WHERE article_id = ? AND user_id = ?
+            LIMIT 1
+            FOR UPDATE
+        ");
+        $stmt->execute([$articleId, $userId]);
+        $existingVote = $stmt->fetch();
+
+        if (!$existingVote) {
+            $stmt = $pdo->prepare("
+                INSERT INTO article_votes (article_id, user_id, vote)
+                VALUES (?, ?, ?)
+            ");
+            $stmt->execute([$articleId, $userId, $type]);
+
+            if ($type === 'like') {
+                $stmt = $pdo->prepare("UPDATE clanky SET `like` = `like` + 1 WHERE id = ?");
+            } else {
+                $stmt = $pdo->prepare("UPDATE clanky SET dislike = dislike + 1 WHERE id = ?");
+            }
+            $stmt->execute([$articleId]);
+
+            $pdo->commit();
+            return 'saved';
+        }
+
+        if ($existingVote['vote'] === $type) {
+            $pdo->commit();
+            return 'unchanged';
+        }
+
+        $stmt = $pdo->prepare("
+            UPDATE article_votes
+            SET vote = ?
+            WHERE id = ?
+        ");
+        $stmt->execute([$type, $existingVote['id']]);
+
+        if ($existingVote['vote'] === 'like') {
+            $stmt = $pdo->prepare("UPDATE clanky SET `like` = `like` - 1 WHERE id = ?");
+            $stmt->execute([$articleId]);
+        } else {
+            $stmt = $pdo->prepare("UPDATE clanky SET dislike = dislike - 1 WHERE id = ?");
+            $stmt->execute([$articleId]);
+        }
+
+        if ($type === 'like') {
+            $stmt = $pdo->prepare("UPDATE clanky SET `like` = `like` + 1 WHERE id = ?");
+        } else {
+            $stmt = $pdo->prepare("UPDATE clanky SET dislike = dislike + 1 WHERE id = ?");
+        }
+        $stmt->execute([$articleId]);
+
+        $pdo->commit();
+        return 'changed';
+    } catch (Throwable $e) {
+        if ($pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
+        throw $e;
+    }
 }

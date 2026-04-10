@@ -8,6 +8,23 @@ require_once __DIR__ . '/db.php';
  */
 function ensureCmsSchema(PDO $pdo): void
 {
+
+    $pdo->exec("
+    CREATE TABLE IF NOT EXISTS article_votes (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        article_id INT NOT NULL,
+        user_id INT NOT NULL,
+        vote ENUM('like', 'dislike') NOT NULL,
+        created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+        UNIQUE KEY uniq_article_user (article_id, user_id),
+        CONSTRAINT fk_article_votes_article
+            FOREIGN KEY (article_id) REFERENCES clanky(id) ON DELETE CASCADE,
+        CONSTRAINT fk_article_votes_user
+            FOREIGN KEY (user_id) REFERENCES autori(id) ON DELETE CASCADE
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+");
+
     $pdo->exec("
         CREATE TABLE IF NOT EXISTS autori (
             id INT AUTO_INCREMENT PRIMARY KEY,

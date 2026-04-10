@@ -92,17 +92,22 @@ if ($status === 'created') {
                     <td><?= esc($row['jmeno']) ?></td>
                     <td><?= esc($row['prijmeni']) ?></td>
                     <td><?= esc($row['mail']) ?></td>
-                    <td>
-                        <form method="post" action="update_user_role.php" style="display:flex; gap:8px; align-items:center;">
-                            <input type="hidden" name="user_id" value="<?= (int)$row['id'] ?>">
-                            <select class="w3-select w3-border" name="role" style="width:auto;">
-                                <option value="admin" <?= $row['role'] === 'admin' ? 'selected' : '' ?>>Administrator</option>
-                                <option value="redaktor" <?= $row['role'] === 'redaktor' ? 'selected' : '' ?>>Editor</option>
-                                <option value="ctenar" <?= $row['role'] === 'ctenar' ? 'selected' : '' ?>>Reader</option>
-                            </select>
-                            <button class="w3-button w3-small w3-green" type="submit">Save role</button>
-                        </form>
-                    </td>
+  <td>
+    <?php if ((int)$row['id'] === (int)$user['id']): ?>
+        <strong><?= esc(roleLabel($row['role'])) ?></strong><br>
+        <span class="w3-text-grey"><em>You cannot change your own role</em></span>
+    <?php else: ?>
+        <form method="post" action="update_user_role.php" style="display:flex; gap:8px; align-items:center;">
+            <input type="hidden" name="user_id" value="<?= (int)$row['id'] ?>">
+            <select class="w3-select w3-border" name="role" style="width:auto;">
+                <option value="admin" <?= $row['role'] === 'admin' ? 'selected' : '' ?>>Administrator</option>
+                <option value="redaktor" <?= $row['role'] === 'redaktor' ? 'selected' : '' ?>>Editor</option>
+                <option value="ctenar" <?= $row['role'] === 'ctenar' ? 'selected' : '' ?>>Reader</option>
+            </select>
+            <button class="w3-button w3-small w3-green" type="submit">Save role</button>
+        </form>
+    <?php endif; ?>
+</td>
                     <td>
                         <?php if ((int)$row['id'] === (int)$user['id']): ?>
                             <span class="w3-text-grey"><em>You cannot delete yourself</em></span>

@@ -26,10 +26,12 @@ if ($status === 'created') {
     $statusMessage = 'Article updated successfully.';
 } elseif ($status === 'deleted') {
     $statusMessage = 'Article deleted successfully.';
-} elseif ($status === 'liked') {
-    $statusMessage = 'Like added successfully.';
-} elseif ($status === 'disliked') {
-    $statusMessage = 'Dislike added successfully.';
+} elseif ($status === 'vote_saved') {
+    $statusMessage = 'Your vote was saved.';
+} elseif ($status === 'vote_changed') {
+    $statusMessage = 'Your vote was updated.';
+} elseif ($status === 'vote_unchanged') {
+    $statusMessage = 'You already selected that option.';
 }
 ?>
 <!DOCTYPE html>
