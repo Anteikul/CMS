@@ -54,16 +54,15 @@ if ($status === 'created') {
             <strong><?= esc($user['first_name'] . ' ' . $user['last_name']) ?></strong>
             (<?= esc(roleLabel($user['role'])) ?>)
         </span>
-<button id="theme-toggle" class="w3-bar-item theme-toggle w3-right" type="button"></button>
-<a href="logout.php" class="w3-bar-item w3-button topbar-link w3-right">Logout</a>
-<a href="index.php" class="w3-bar-item w3-button topbar-link w3-right">Homepage</a>
-        
+        <button id="theme-toggle" class="w3-bar-item theme-toggle w3-right" type="button"></button>
+        <a href="logout.php" class="w3-bar-item w3-button topbar-link w3-right">Logout</a>
+        <a href="index.php" class="w3-bar-item w3-button topbar-link w3-right">Homepage</a>
     </div>
 </div>
 
 <div class="w3-content" style="max-width:1200px; margin-top:24px; margin-bottom:24px;">
     <div class="w3-card w3-white w3-padding-large">
-        <h1>User Administration</h1>
+        <h1 id="users-list">User Administration</h1>
         <p>Only administrators can manage users.</p>
 
         <?php if ($statusMessage !== ''): ?>
@@ -87,27 +86,29 @@ if ($status === 'created') {
             </tr>
 
             <?php foreach ($users as $row): ?>
-                <tr>
+                <?php $userAnchor = 'user-' . (int)$row['id']; ?>
+                <tr id="<?= esc($userAnchor) ?>">
                     <td><?= (int)$row['id'] ?></td>
                     <td><?= esc($row['jmeno']) ?></td>
                     <td><?= esc($row['prijmeni']) ?></td>
                     <td><?= esc($row['mail']) ?></td>
-  <td>
-    <?php if ((int)$row['id'] === (int)$user['id']): ?>
-        <strong><?= esc(roleLabel($row['role'])) ?></strong><br>
-        <span class="w3-text-grey"><em>You cannot change your own role</em></span>
-    <?php else: ?>
-        <form method="post" action="update_user_role.php" style="display:flex; gap:8px; align-items:center;">
-            <input type="hidden" name="user_id" value="<?= (int)$row['id'] ?>">
-            <select class="w3-select w3-border" name="role" style="width:auto;">
-                <option value="admin" <?= $row['role'] === 'admin' ? 'selected' : '' ?>>Administrator</option>
-                <option value="redaktor" <?= $row['role'] === 'redaktor' ? 'selected' : '' ?>>Editor</option>
-                <option value="ctenar" <?= $row['role'] === 'ctenar' ? 'selected' : '' ?>>Reader</option>
-            </select>
-            <button class="w3-button w3-small w3-green" type="submit">Save role</button>
-        </form>
-    <?php endif; ?>
-</td>
+                    <td>
+                        <?php if ((int)$row['id'] === (int)$user['id']): ?>
+                            <strong><?= esc(roleLabel($row['role'])) ?></strong><br>
+                            <span class="w3-text-grey"><em>You cannot change your own role</em></span>
+                        <?php else: ?>
+                            <form method="post" action="update_user_role.php" style="display:flex; gap:8px; align-items:center;">
+                                <input type="hidden" name="user_id" value="<?= (int)$row['id'] ?>">
+                                <input type="hidden" name="return_to" value="users.php#<?= esc($userAnchor) ?>">
+                                <select class="w3-select w3-border" name="role" style="width:auto;">
+                                    <option value="admin" <?= $row['role'] === 'admin' ? 'selected' : '' ?>>Administrator</option>
+                                    <option value="redaktor" <?= $row['role'] === 'redaktor' ? 'selected' : '' ?>>Editor</option>
+                                    <option value="ctenar" <?= $row['role'] === 'ctenar' ? 'selected' : '' ?>>Reader</option>
+                                </select>
+                                <button class="w3-button w3-small w3-green" type="submit">Save role</button>
+                            </form>
+                        <?php endif; ?>
+                    </td>
                     <td>
                         <?php if ((int)$row['id'] === (int)$user['id']): ?>
                             <span class="w3-text-grey"><em>You cannot delete yourself</em></span>
@@ -119,6 +120,7 @@ if ($status === 'created') {
                                 onsubmit="return confirm('Are you sure you want to delete this user?');"
                             >
                                 <input type="hidden" name="user_id" value="<?= (int)$row['id'] ?>">
+                                <input type="hidden" name="return_to" value="users.php#<?= esc($userAnchor) ?>">
                                 <button class="w3-button w3-small w3-red" type="submit">Delete</button>
                             </form>
                         <?php endif; ?>

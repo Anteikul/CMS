@@ -54,6 +54,13 @@ http://SERVER_IP/adminer
 
 ## Demo Accounts
 
+
+### Administrator
+
+* E-mail: `admin@example.com`
+* Password: `admin123`
+
+
 ### Editor
 
 * E-mail: `editor@example.com`

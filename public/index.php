@@ -107,7 +107,7 @@ if ($status === 'created') {
         <?php endif; ?>
     </div>
 
-    <h2 style="margin-top:24px;">Articles</h2>
+    <h2 id="articles-list" style="margin-top:24px;">Articles</h2>
 
     <?php if (!$articles): ?>
         <div class="w3-card w3-white w3-padding">
@@ -117,6 +117,9 @@ if ($status === 'created') {
 
     <?php foreach ($articles as $article): ?>
         <?php
+            $articleAnchor = 'article-' . (int)$article['id'];
+            $articleReturnTo = 'index.php#' . $articleAnchor;
+
             $currentVote = $userVotes[(int)$article['id']] ?? '';
             $likeClass = 'reaction-button like';
             $dislikeClass = 'reaction-button dislike';
@@ -129,7 +132,7 @@ if ($status === 'created') {
                 $dislikeClass .= ' selected';
             }
         ?>
-        <div class="w3-card w3-white w3-margin-bottom">
+        <div id="<?= esc($articleAnchor) ?>" class="w3-card w3-white w3-margin-bottom">
             <div class="w3-container w3-padding-large">
                 <h3><?= esc($article['nadpis']) ?></h3>
 
@@ -149,6 +152,7 @@ if ($status === 'created') {
                         <form method="post" action="rate_article.php" style="display:inline;">
                             <input type="hidden" name="article_id" value="<?= (int)$article['id'] ?>">
                             <input type="hidden" name="vote" value="like">
+                            <input type="hidden" name="return_to" value="<?= esc($articleReturnTo) ?>">
                             <button
                                 class="<?= esc($likeClass) ?>"
                                 type="submit"
@@ -161,6 +165,7 @@ if ($status === 'created') {
                         <form method="post" action="rate_article.php" style="display:inline;">
                             <input type="hidden" name="article_id" value="<?= (int)$article['id'] ?>">
                             <input type="hidden" name="vote" value="dislike">
+                            <input type="hidden" name="return_to" value="<?= esc($articleReturnTo) ?>">
                             <button
                                 class="<?= esc($dislikeClass) ?>"
                                 type="submit"
@@ -191,6 +196,7 @@ if ($status === 'created') {
                             onsubmit="return confirm('Are you sure you want to delete this article?');"
                         >
                             <input type="hidden" name="article_id" value="<?= (int)$article['id'] ?>">
+                            <input type="hidden" name="return_to" value="index.php#articles-list">
                             <button class="w3-button w3-small w3-red" type="submit">Delete</button>
                         </form>
                     </p>
