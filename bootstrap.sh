@@ -75,8 +75,6 @@ GRANT CREATE ON *.* TO '${DB_USER}'@'localhost';
 FLUSH PRIVILEGES;
 SQL
 
-echo "[7/9] Writing config/config.php..."
-cat > "$CONFIG_FILE" <<EOF
 <?php
 return [
     'db_host' => '${DB_HOST}',
@@ -88,8 +86,6 @@ return [
 ];
 EOF
 
-echo "[8/9] Creating installation lock..."
-echo "Installed by bootstrap on $(date '+%Y-%m-%d %H:%M:%S')" > "$LOCK_FILE"
 
 echo "[9/9] Fixing permissions..."
 chown -R www-data:www-data "$CONFIG_DIR" "$STORAGE_DIR" "$UPLOAD_DIR"
