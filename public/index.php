@@ -63,11 +63,12 @@ if ($status === 'created') {
                 <a href="users.php" class="w3-bar-item w3-button topbar-link w3-right">Users</a>
             <?php endif; ?>
 
-        <?php else: ?>
-            <span class="w3-bar-item">You are browsing as guest.</span>
-            <button id="theme-toggle" class="w3-bar-item theme-toggle w3-right" type="button"></button>
-            <a href="login.php" class="w3-bar-item w3-button w3-right">Login</a>
-        <?php endif; ?>
+            <?php else: ?>
+    <span class="w3-bar-item">You are browsing as guest.</span>
+    <button id="theme-toggle" class="w3-bar-item theme-toggle w3-right" type="button"></button>
+    <a href="login.php" class="w3-bar-item w3-button w3-right">Login</a>
+    <a href="register.php" class="w3-bar-item w3-button w3-right">Register</a>
+<?php endif; ?>
     </div>
 </div>
 

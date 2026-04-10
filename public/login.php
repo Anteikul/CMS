@@ -19,6 +19,12 @@ if (isLoggedIn()) {
 }
 
 $error = '';
+$status = (string)($_GET['status'] ?? '');
+$statusMessage = '';
+
+if ($status === 'registered') {
+    $statusMessage = 'Account created successfully. You can log in now.';
+}
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $email = trim((string)($_POST['email'] ?? ''));
@@ -50,6 +56,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <div class="w3-card w3-white w3-padding-large">
         <h1>Login</h1>
         <p>Please sign in to access role-based features of the CMS.</p>
+
+        <?php if ($statusMessage !== ''): ?>
+            <div class="w3-panel w3-pale-green w3-border">
+                <p><?= esc($statusMessage) ?></p>
+            </div>
+        <?php endif; ?>
+
         <?php if ($error !== ''): ?>
             <div class="w3-panel w3-pale-red w3-border">
                 <p><?= esc($error) ?></p>
@@ -69,11 +82,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             <p>
                 <button class="w3-button w3-blue" type="submit">Login</button>
+                <a class="w3-button w3-light-grey" href="register.php">Register</a>
                 <a class="w3-button w3-light-grey" href="index.php">Back to homepage</a>
             </p>
         </form>
-
-
     </div>
 </div>
 
