@@ -77,9 +77,9 @@ SQL
 
 
 echo "[7/7] Fixing permissions..."
-chown -R www-data:www-data "$CONFIG_DIR" "$STORAGE_DIR" "$UPLOAD_DIR"
 mkdir $CONFIG_DIR
 mkdir $STORAGE_DIR
+chown -R www-data:www-data "$CONFIG_DIR" "$STORAGE_DIR" "$UPLOAD_DIR"
 chmod -R 775 "$CONFIG_DIR" "$STORAGE_DIR" "$UPLOAD_DIR"
 chmod -R 755 "$PROJECT_ROOT"
 chmod 664 "$LOCK_FILE"
