@@ -35,7 +35,12 @@ function getAllArticles(string $search = '', string $sort = 'newest'): array
             c.`like`,
             c.dislike,
             a.jmeno,
-            a.prijmeni
+            a.prijmeni,
+            (
+                SELECT COUNT(*)
+                FROM comments cm
+                WHERE cm.article_id = c.id
+            ) AS comment_count
         FROM clanky c
         INNER JOIN autori a ON c.autor = a.id
     ";
@@ -57,11 +62,11 @@ function getAllArticles(string $search = '', string $sort = 'newest'): array
     }
 
     if ($sort === 'oldest') {
-        $sql .= " ORDER BY c.datum_cas ASC, c.id ASC";
+        $sql .= ' ORDER BY c.datum_cas ASC, c.id ASC';
     } elseif ($sort === 'most_liked') {
-        $sql .= " ORDER BY c.`like` DESC, c.dislike ASC, c.datum_cas DESC, c.id DESC";
+        $sql .= ' ORDER BY c.`like` DESC, c.dislike ASC, c.datum_cas DESC, c.id DESC';
     } else {
-        $sql .= " ORDER BY c.datum_cas DESC, c.id DESC";
+        $sql .= ' ORDER BY c.datum_cas DESC, c.id DESC';
     }
 
     $stmt = $pdo->prepare($sql);
@@ -87,7 +92,12 @@ function getArticleById(int $id): ?array
             c.`like`,
             c.dislike,
             a.jmeno,
-            a.prijmeni
+            a.prijmeni,
+            (
+                SELECT COUNT(*)
+                FROM comments cm
+                WHERE cm.article_id = c.id
+            ) AS comment_count
         FROM clanky c
         INNER JOIN autori a ON c.autor = a.id
         WHERE c.id = ?
@@ -192,7 +202,7 @@ function deleteArticle(int $id): void
 {
     $pdo = getPdo();
 
-    $stmt = $pdo->prepare("DELETE FROM clanky WHERE id = ?");
+    $stmt = $pdo->prepare('DELETE FROM clanky WHERE id = ?');
     $stmt->execute([$id]);
 }
 

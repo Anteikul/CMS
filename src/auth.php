@@ -2,15 +2,18 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/db.php';
+require_once __DIR__ . '/i18n.php';
 
 /**
- * Starts session only once.
+ * Starts session only once and initializes UI language.
  */
 function startAppSession(): void
 {
     if (session_status() !== PHP_SESSION_ACTIVE) {
         session_start();
     }
+
+    initializeLanguagePreference();
 }
 
 /**
@@ -41,7 +44,7 @@ function loginUser(string $email, string $password): bool
     }
 
     session_regenerate_id(true);
-    
+
     $_SESSION['user'] = [
         'id' => (int)$user['id'],
         'first_name' => $user['jmeno'],
@@ -54,28 +57,17 @@ function loginUser(string $email, string $password): bool
 }
 
 /**
- * Logs out the current user.
+ * Logs out the current user but keeps the selected UI language.
  */
 function logoutUser(): void
 {
     startAppSession();
 
-    $_SESSION = [];
+    $lang = $_SESSION['lang'] ?? 'en';
 
-    if (ini_get('session.use_cookies')) {
-        $params = session_get_cookie_params();
-        setcookie(
-            session_name(),
-            '',
-            time() - 42000,
-            $params['path'],
-            $params['domain'],
-            $params['secure'],
-            $params['httponly']
-        );
-    }
-
-    session_destroy();
+    unset($_SESSION['user']);
+    session_regenerate_id(true);
+    $_SESSION['lang'] = $lang;
 }
 
 /**
@@ -140,15 +132,23 @@ function canRateArticles(): bool
 }
 
 /**
+ * Returns true if the current user can add comments.
+ */
+function canCommentArticles(): bool
+{
+    return isLoggedIn();
+}
+
+/**
  * Returns a human-readable role label.
  */
 function roleLabel(?string $role): string
 {
     return match ($role) {
-        'admin' => 'Administrator',
-        'redaktor' => 'Editor',
-        'ctenar' => 'Reader',
-        default => 'Guest',
+        'admin' => tr('Administrator'),
+        'redaktor' => tr('Editor'),
+        'ctenar' => tr('Reader'),
+        default => tr('Guest'),
     };
 }
 

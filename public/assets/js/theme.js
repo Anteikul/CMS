@@ -25,7 +25,10 @@
             return;
         }
 
-        button.textContent = theme === 'dark' ? '☀ Light mode' : '🌙 Dark mode';
+        const lightLabel = button.dataset.lightLabel || '☀ Light mode';
+        const darkLabel = button.dataset.darkLabel || '🌙 Dark mode';
+
+        button.textContent = theme === 'dark' ? lightLabel : darkLabel;
     }
 
     function toggleTheme() {

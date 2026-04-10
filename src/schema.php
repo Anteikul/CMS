@@ -12,7 +12,7 @@ function ensureCmsSchema(PDO $pdo): void
 {
     /*
      * 1) First create authors table,
-     * because articles depend on authors.
+     * because articles and comments depend on authors.
      */
     $pdo->exec("
         CREATE TABLE IF NOT EXISTS autori (
@@ -26,8 +26,7 @@ function ensureCmsSchema(PDO $pdo): void
     ");
 
     /*
-     * 2) Then create articles table,
-     * because votes depend on articles.
+     * 2) Then create articles table.
      */
     $pdo->exec("
         CREATE TABLE IF NOT EXISTS clanky (
@@ -45,8 +44,7 @@ function ensureCmsSchema(PDO $pdo): void
     ");
 
     /*
-     * 3) Finally create votes table,
-     * because it references both articles and authors.
+     * 3) Create votes table.
      */
     $pdo->exec("
         CREATE TABLE IF NOT EXISTS article_votes (
@@ -63,6 +61,27 @@ function ensureCmsSchema(PDO $pdo): void
             CONSTRAINT fk_article_votes_user
                 FOREIGN KEY (user_id) REFERENCES autori(id)
                 ON DELETE CASCADE
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+    ");
+
+    /*
+     * 4) Create comments table.
+     */
+    $pdo->exec("
+        CREATE TABLE IF NOT EXISTS comments (
+            id INT AUTO_INCREMENT PRIMARY KEY,
+            article_id INT NOT NULL,
+            user_id INT NOT NULL,
+            content TEXT NOT NULL,
+            created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+            CONSTRAINT fk_comments_article
+                FOREIGN KEY (article_id) REFERENCES clanky(id)
+                ON DELETE CASCADE,
+            CONSTRAINT fk_comments_user
+                FOREIGN KEY (user_id) REFERENCES autori(id)
+                ON DELETE CASCADE,
+            INDEX idx_comments_article_created (article_id, created_at, id)
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
     ");
 }

@@ -33,27 +33,27 @@ $statusMessage = '';
 $statusClass = 'w3-pale-green';
 
 if ($status === 'updated') {
-    $statusMessage = 'Your profile was updated successfully.';
+    $statusMessage = tr('Your profile was updated successfully.');
 } elseif ($status === 'email_invalid') {
-    $statusMessage = 'Please enter a valid e-mail address.';
+    $statusMessage = tr('Please enter a valid e-mail address.');
     $statusClass = 'w3-pale-red';
 } elseif ($status === 'email_exists') {
-    $statusMessage = 'This e-mail address is already used by another user.';
+    $statusMessage = tr('This e-mail address is already used by another user.');
     $statusClass = 'w3-pale-red';
 } elseif ($status === 'password_short') {
-    $statusMessage = 'New password must have at least 6 characters.';
+    $statusMessage = tr('New password must have at least 6 characters.');
     $statusClass = 'w3-pale-red';
 } elseif ($status === 'required') {
-    $statusMessage = 'Please fill in first name, last name and e-mail.';
+    $statusMessage = tr('Please fill in first name, last name and e-mail.');
     $statusClass = 'w3-pale-red';
 }
 ?>
 <!DOCTYPE html>
-<html lang="en">
+<html lang="<?= esc(cmsHtmlLang()) ?>">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>My profile - CMS</title>
+    <title><?= esc(tr('My profile - CMS')) ?></title>
     <link rel="stylesheet" href="https://www.w3schools.com/w3css/4/w3.css">
     <link rel="stylesheet" href="assets/css/app.css">
     <script src="assets/js/theme.js" defer></script>
@@ -62,27 +62,28 @@ if ($status === 'updated') {
 
 <div class="w3-bar w3-dark-grey">
     <div class="w3-content" style="max-width:1100px;">
-        <span class="w3-bar-item"><strong>Simple CMS</strong></span>
+        <span class="w3-bar-item"><strong><?= esc(tr('Simple CMS')) ?></strong></span>
         <span class="w3-bar-item">
-            Logged in as:
+            <?= esc(tr('Logged in as:')) ?>
             <strong><?= esc($user['first_name'] . ' ' . $user['last_name']) ?></strong>
             (<?= esc(roleLabel($user['role'])) ?>)
         </span>
 
-        <button id="theme-toggle" class="w3-bar-item theme-toggle w3-right" type="button"></button>
-        <a href="logout.php" class="w3-bar-item w3-button topbar-link w3-right">Logout</a>
-        <a href="index.php" class="w3-bar-item w3-button topbar-link w3-right">Homepage</a>
+        <?= renderLanguageSwitcher() ?>
+        <?= renderThemeToggle() ?>
+        <a href="logout.php" class="w3-bar-item w3-button topbar-link w3-right"><?= esc(tr('Logout')) ?></a>
+        <a href="index.php" class="w3-bar-item w3-button topbar-link w3-right"><?= esc(tr('Homepage')) ?></a>
 
         <?php if (isAdmin()): ?>
-            <a href="users.php" class="w3-bar-item w3-button topbar-link w3-right">Users</a>
+            <a href="users.php" class="w3-bar-item w3-button topbar-link w3-right"><?= esc(tr('Users')) ?></a>
         <?php endif; ?>
     </div>
 </div>
 
 <div class="w3-content" style="max-width:900px; margin-top:24px; margin-bottom:24px;">
     <div class="w3-card w3-white w3-padding-large">
-        <h1>My profile</h1>
-        <p>Here you can update your personal information and optionally set a new password.</p>
+        <h1><?= esc(tr('My profile')) ?></h1>
+        <p><?= esc(tr('Here you can update your personal information and optionally set a new password.')) ?></p>
 
         <?php if ($statusMessage !== ''): ?>
             <div class="w3-panel <?= esc($statusClass) ?> w3-border">
@@ -92,7 +93,7 @@ if ($status === 'updated') {
 
         <form method="post" action="update_profile.php">
             <p>
-                <label>First name</label>
+                <label><?= esc(tr('First name')) ?></label>
                 <input
                     class="w3-input w3-border"
                     type="text"
@@ -103,7 +104,7 @@ if ($status === 'updated') {
             </p>
 
             <p>
-                <label>Last name</label>
+                <label><?= esc(tr('Last name')) ?></label>
                 <input
                     class="w3-input w3-border"
                     type="text"
@@ -114,7 +115,7 @@ if ($status === 'updated') {
             </p>
 
             <p>
-                <label>E-mail</label>
+                <label><?= esc(tr('E-mail')) ?></label>
                 <input
                     class="w3-input w3-border"
                     type="email"
@@ -125,7 +126,7 @@ if ($status === 'updated') {
             </p>
 
             <p>
-                <label>Role</label>
+                <label><?= esc(tr('Role')) ?></label>
                 <input
                     class="w3-input w3-border"
                     type="text"
@@ -135,18 +136,18 @@ if ($status === 'updated') {
             </p>
 
             <p>
-                <label>New password</label>
+                <label><?= esc(tr('New password')) ?></label>
                 <input
                     class="w3-input w3-border"
                     type="password"
                     name="password"
-                    placeholder="Leave blank to keep your current password"
+                    placeholder="<?= esc(tr('Leave blank to keep your current password')) ?>"
                 >
             </p>
 
             <p>
-                <button class="w3-button w3-blue" type="submit">Save profile</button>
-                <a class="w3-button w3-light-grey" href="index.php">Back to homepage</a>
+                <button class="w3-button w3-blue" type="submit"><?= esc(tr('Save profile')) ?></button>
+                <a class="w3-button w3-light-grey" href="index.php"><?= esc(tr('Back to homepage')) ?></a>
             </p>
         </form>
     </div>
