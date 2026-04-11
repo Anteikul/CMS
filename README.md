@@ -4,8 +4,14 @@
 
 A lightweight AI-assisted content management system built with PHP, MariaDB, Apache, W3.CSS, and TinyMCE.
 
-**PHP** • **MariaDB** • **Apache** • **W3.CSS** • **TinyMCE** • **Git**
-
+<p>
+  <img src="https://img.shields.io/badge/PHP-8.1%2B-777BB4?logo=php&logoColor=white" alt="PHP 8.1+">
+  <img src="https://img.shields.io/badge/MariaDB-Database-003545?logo=mariadb&logoColor=white" alt="MariaDB">
+  <img src="https://img.shields.io/badge/Apache-Web%20Server-D22128?logo=apache&logoColor=white" alt="Apache">
+  <img src="https://img.shields.io/badge/TinyMCE-Rich%20Text-0D96F6?logo=tinymce&logoColor=white" alt="TinyMCE">
+  <img src="https://img.shields.io/badge/UI-W3.CSS-1E88E5" alt="W3.CSS">
+  <img src="https://img.shields.io/badge/Languages-English%20%7C%20Czech%20%7C%20Chinese-success" alt="Languages">
+</p>
 </div>
 
 ## Summary
