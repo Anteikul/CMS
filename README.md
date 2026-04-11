@@ -28,7 +28,7 @@ A lightweight AI-assisted content management system built with PHP, MariaDB, Apa
 ```bash
 mkdir /var/www
 cd /var/www
-git clone https://gitlab.panska.cz/Skarecky/cms.git
+git clone https://github.com/Anteikul/CMS.git
 cd /var/www/cms
 
 ```
