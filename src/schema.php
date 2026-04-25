@@ -35,6 +35,9 @@ function ensureCmsSchema(PDO $pdo): void
             obsah MEDIUMTEXT NOT NULL,
             autor INT NOT NULL,
             datum_cas DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            updated_at DATETIME NULL DEFAULT NULL ON UPDATE CURRENT_TIMESTAMP,
+            category VARCHAR(80) NOT NULL DEFAULT 'News',
+            is_featured TINYINT(1) NOT NULL DEFAULT 0,
             `like` INT NOT NULL DEFAULT 0,
             dislike INT NOT NULL DEFAULT 0,
             CONSTRAINT fk_clanky_autor
@@ -42,6 +45,12 @@ function ensureCmsSchema(PDO $pdo): void
                 ON DELETE CASCADE
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
     ");
+
+    ensureColumnExists($pdo, 'clanky', 'updated_at', "ALTER TABLE clanky ADD COLUMN updated_at DATETIME NULL DEFAULT NULL ON UPDATE CURRENT_TIMESTAMP AFTER datum_cas");
+    ensureColumnExists($pdo, 'clanky', 'category', "ALTER TABLE clanky ADD COLUMN category VARCHAR(80) NOT NULL DEFAULT 'News' AFTER updated_at");
+    ensureColumnExists($pdo, 'clanky', 'is_featured', "ALTER TABLE clanky ADD COLUMN is_featured TINYINT(1) NOT NULL DEFAULT 0 AFTER category");
+    ensureIndexExists($pdo, 'clanky', 'idx_clanky_category', "CREATE INDEX idx_clanky_category ON clanky (category)");
+    ensureIndexExists($pdo, 'clanky', 'idx_clanky_featured_date', "CREATE INDEX idx_clanky_featured_date ON clanky (is_featured, datum_cas)");
 
     /*
      * 3) Create votes table.
@@ -87,6 +96,44 @@ function ensureCmsSchema(PDO $pdo): void
 }
 
 /**
+ * Adds a column when upgrading an older installation in-place.
+ */
+function ensureColumnExists(PDO $pdo, string $table, string $column, string $alterSql): void
+{
+    $stmt = $pdo->prepare("
+        SELECT COUNT(*) AS cnt
+        FROM information_schema.COLUMNS
+        WHERE TABLE_SCHEMA = DATABASE()
+          AND TABLE_NAME = ?
+          AND COLUMN_NAME = ?
+    " );
+    $stmt->execute([$table, $column]);
+
+    if ((int)$stmt->fetch()['cnt'] === 0) {
+        $pdo->exec($alterSql);
+    }
+}
+
+/**
+ * Adds an index when upgrading an older installation in-place.
+ */
+function ensureIndexExists(PDO $pdo, string $table, string $index, string $createSql): void
+{
+    $stmt = $pdo->prepare("
+        SELECT COUNT(*) AS cnt
+        FROM information_schema.STATISTICS
+        WHERE TABLE_SCHEMA = DATABASE()
+          AND TABLE_NAME = ?
+          AND INDEX_NAME = ?
+    ");
+    $stmt->execute([$table, $index]);
+
+    if ((int)$stmt->fetch()['cnt'] === 0) {
+        $pdo->exec($createSql);
+    }
+}
+
+/**
  * Ensures that the CMS has at least basic demo data.
  * This version is more robust than the original one:
  * - if some users are missing, it recreates them
@@ -128,14 +175,16 @@ function ensureCmsSeedData(PDO $pdo): void
     }
 
     $insertArticle = $pdo->prepare("
-        INSERT INTO clanky (nadpis, obsah, autor, `like`, dislike)
-        VALUES (?, ?, ?, ?, ?)
+        INSERT INTO clanky (nadpis, obsah, autor, category, is_featured, `like`, dislike)
+        VALUES (?, ?, ?, ?, ?, ?, ?)
     ");
 
     $insertArticle->execute([
         'Welcome to the CMS',
         '<p>This article was recreated automatically by the runtime bootstrap.</p>',
         $adminId,
+        'Announcement',
+        1,
         0,
         0
     ]);
@@ -144,6 +193,8 @@ function ensureCmsSeedData(PDO $pdo): void
         'Editor test article',
         '<p>This sample article belongs to the editor account and can be used for testing role permissions.</p>',
         $editorId,
+        'Editorial',
+        0,
         0,
         0
     ]);
@@ -152,6 +203,8 @@ function ensureCmsSeedData(PDO $pdo): void
         'Reader information',
         '<p>The reader account can only read articles and use like or dislike.</p>',
         $readerId,
+        'Guide',
+        0,
         0,
         0
     ]);

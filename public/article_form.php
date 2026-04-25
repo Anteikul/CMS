@@ -45,22 +45,26 @@ if (isset($_GET['id'])) {
 
 $title = $article['nadpis'] ?? '';
 $content = $article['obsah'] ?? '';
+$category = $article['category'] ?? 'News';
+$isFeatured = (int)($article['is_featured'] ?? 0) === 1;
 $tinymceLanguage = cmsTinyMceLanguageConfig();
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && $error === '') {
     $title = trim((string)($_POST['title'] ?? ''));
     $content = trim((string)($_POST['content'] ?? ''));
+    $category = normalizeArticleCategory((string)($_POST['category'] ?? ''), 'News');
+    $isFeatured = isset($_POST['is_featured']) && isAdmin();
 
     if ($title === '' || $content === '') {
         $error = tr('Please fill in both title and content.');
     } else {
         if ($isEdit && $article !== null) {
-            updateArticle((int)$article['id'], $title, $content);
+            updateArticle((int)$article['id'], $title, $content, $category, $isFeatured);
             header('Location: index.php?status=updated');
             exit;
         }
 
-        createArticle($title, $content, (int)$user['id']);
+        createArticle($title, $content, (int)$user['id'], $category, $isFeatured);
         header('Location: index.php?status=created');
         exit;
     }
@@ -179,6 +183,37 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $error === '') {
                         required
                     >
                 </p>
+
+                <div class="editor-meta-grid">
+                    <p>
+                        <label><?= esc(tr('Category')) ?></label>
+                        <input
+                            class="w3-input w3-border"
+                            type="text"
+                            name="category"
+                            value="<?= esc($category) ?>"
+                            maxlength="80"
+                            list="category-suggestions"
+                            required
+                        >
+                        <datalist id="category-suggestions">
+                            <option value="News">
+                            <option value="Announcement">
+                            <option value="Editorial">
+                            <option value="Guide">
+                            <option value="Release notes">
+                        </datalist>
+                    </p>
+
+                    <?php if (isAdmin()): ?>
+                        <p class="featured-toggle-wrap">
+                            <label class="featured-toggle">
+                                <input type="checkbox" name="is_featured" value="1" <?= $isFeatured ? 'checked' : '' ?>>
+                                <span><?= esc(tr('Mark as featured')) ?></span>
+                            </label>
+                        </p>
+                    <?php endif; ?>
+                </div>
 
                 <p>
                     <label><?= esc(tr('Content')) ?></label>

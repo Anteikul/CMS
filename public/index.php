@@ -13,7 +13,7 @@ require_once __DIR__ . '/../src/auth.php';
 require_once __DIR__ . '/../src/articles.php';
 require_once __DIR__ . '/../src/comments.php';
 
-function buildIndexReturnTo(string $search, string $sort, string $anchor = ''): string
+function buildIndexReturnTo(string $search, string $sort, string $category = '', string $anchor = ''): string
 {
     $params = [];
 
@@ -23,6 +23,10 @@ function buildIndexReturnTo(string $search, string $sort, string $anchor = ''): 
 
     if ($sort !== 'newest') {
         $params['sort'] = $sort;
+    }
+
+    if ($category !== '') {
+        $params['category'] = $category;
     }
 
     $url = 'index.php';
@@ -43,8 +47,11 @@ startAppSession();
 $user = currentUser();
 $search = trim((string)($_GET['q'] ?? ''));
 $sort = normalizeArticleSort((string)($_GET['sort'] ?? 'newest'));
+$category = normalizeArticleCategory((string)($_GET['category'] ?? ''));
 
-$articles = getAllArticles($search, $sort);
+$categories = getArticleCategories();
+$stats = getArticleStats();
+$articles = getAllArticles($search, $sort, $category);
 
 $userVotes = [];
 if ($user && canRateArticles()) {
@@ -123,7 +130,14 @@ if ($status === 'created') {
     <section class="editorial-hero w3-card w3-white w3-padding-large">
         <div class="editorial-kicker">Simple CMS</div>
         <h1 class="editorial-title"><?= esc(tr('Homepage')) ?></h1>
-        <p class="editorial-subtitle"><?= esc(tr('This homepage supports article listing, role-based article management, simple article rating, comments and three UI languages.')) ?></p>
+        <p class="editorial-subtitle"><?= esc(tr('This homepage supports article listing, role-based article management, categories, featured posts, simple article rating, comments and three UI languages.')) ?></p>
+
+        <div class="insight-grid" aria-label="<?= esc(tr('Publication overview')) ?>">
+            <div class="insight-card"><strong><?= (int)$stats['article_count'] ?></strong><span><?= esc(tr('Published articles')) ?></span></div>
+            <div class="insight-card"><strong><?= (int)$stats['comments'] ?></strong><span><?= esc(tr('Comments')) ?></span></div>
+            <div class="insight-card"><strong><?= (int)$stats['likes'] ?></strong><span><?= esc(tr('Likes')) ?></span></div>
+            <div class="insight-card"><strong><?= count($categories) ?></strong><span><?= esc(tr('Categories')) ?></span></div>
+        </div>
 
         <?php if ($statusMessage !== '' && $targetArticleStatus === 0): ?>
             <div class="w3-panel <?= esc($statusClass) ?> w3-border">
@@ -172,12 +186,25 @@ if ($status === 'created') {
                 >
             </div>
 
-            <div class="w3-half">
+            <div class="w3-quarter">
                 <label for="sort"><?= esc(tr('Sort by')) ?></label>
                 <select id="sort" class="w3-select w3-border" name="sort">
                     <option value="newest" <?= $sort === 'newest' ? 'selected' : '' ?>><?= esc(tr('Newest first')) ?></option>
                     <option value="oldest" <?= $sort === 'oldest' ? 'selected' : '' ?>><?= esc(tr('Oldest first')) ?></option>
                     <option value="most_liked" <?= $sort === 'most_liked' ? 'selected' : '' ?>><?= esc(tr('Most liked')) ?></option>
+                    <option value="most_discussed" <?= $sort === 'most_discussed' ? 'selected' : '' ?>><?= esc(tr('Most discussed')) ?></option>
+                </select>
+            </div>
+
+            <div class="w3-quarter">
+                <label for="category"><?= esc(tr('Category')) ?></label>
+                <select id="category" class="w3-select w3-border" name="category">
+                    <option value=""><?= esc(tr('All categories')) ?></option>
+                    <?php foreach ($categories as $cat): ?>
+                        <option value="<?= esc($cat['category']) ?>" <?= $category === $cat['category'] ? 'selected' : '' ?>>
+                            <?= esc($cat['category']) ?> (<?= (int)$cat['article_count'] ?>)
+                        </option>
+                    <?php endforeach; ?>
                 </select>
             </div>
 
@@ -206,8 +233,8 @@ if ($status === 'created') {
     <?php foreach ($articles as $index => $article): ?>
         <?php
             $articleAnchor = 'article-' . (int)$article['id'];
-            $articleReturnTo = buildIndexReturnTo($search, $sort, $articleAnchor);
-            $listReturnTo = buildIndexReturnTo($search, $sort, 'articles-list');
+            $articleReturnTo = buildIndexReturnTo($search, $sort, $category, $articleAnchor);
+            $listReturnTo = buildIndexReturnTo($search, $sort, $category, 'articles-list');
             $articleDetailUrl = 'article.php?id=' . (int)$article['id'] . '&return_to=' . rawurlencode($articleReturnTo);
 
             $currentVote = $userVotes[(int)$article['id']] ?? '';
@@ -226,9 +253,13 @@ if ($status === 'created') {
         <article id="<?= esc($articleAnchor) ?>" class="story-card w3-card w3-white w3-margin-bottom<?= $index === 0 ? ' story-card--lead' : '' ?>">
             <div class="story-card-inner w3-container w3-padding-large">
                 <p class="story-meta w3-text-grey">
+                    <?php if ((int)$article['is_featured'] === 1): ?><span class="story-badge"><?= esc(tr('Featured')) ?></span><?php endif; ?>
+                    <span class="story-category"><?= esc($article['category']) ?></span>
                     <span><?= esc($article['jmeno'] . ' ' . $article['prijmeni']) ?></span>
                     <span class="story-meta-separator">•</span>
                     <span><?= esc($article['datum_cas']) ?></span>
+                    <span class="story-meta-separator">•</span>
+                    <span><?= esc(tr('{minutes} min read', ['minutes' => estimateReadingMinutes($article['obsah'])])) ?></span>
                 </p>
                 <h3 class="story-title<?= $index === 0 ? ' story-title--lead' : '' ?>"><?= esc($article['nadpis']) ?></h3>
 
@@ -237,7 +268,7 @@ if ($status === 'created') {
                 <div class="story-stats w3-text-grey">
                     <span>👍 <?= (int)$article['like'] ?></span>
                     <span>👎 <?= (int)$article['dislike'] ?></span>
-                    <span><?= esc(tr('Comments')) ?> <?= (int)$article['comment_count'] ?></span>
+                    <span>💬 <?= esc(tr('Comments')) ?> <?= (int)$article['comment_count'] ?></span>
                 </div>
 
                 <p class="story-primary-action">

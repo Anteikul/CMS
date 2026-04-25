@@ -9,21 +9,80 @@ require_once __DIR__ . '/auth.php';
  */
 function normalizeArticleSort(string $sort): string
 {
-    $allowed = ['newest', 'oldest', 'most_liked'];
+    $allowed = ['newest', 'oldest', 'most_liked', 'most_discussed'];
 
     return in_array($sort, $allowed, true) ? $sort : 'newest';
+}
+
+/**
+ * Normalizes a human category label for filtering and storage.
+ */
+function normalizeArticleCategory(string $category, string $fallback = ''): string
+{
+    $category = trim(strip_tags($category));
+    $category = preg_replace('/\s+/u', ' ', $category) ?? $category;
+
+    if ($category === '') {
+        return $fallback;
+    }
+
+    if (cmsTextLength($category) > 80) {
+        $category = function_exists('mb_substr') ? mb_substr($category, 0, 80, 'UTF-8') : substr($category, 0, 80);
+    }
+
+    return $category;
+}
+
+/**
+ * Returns all article categories with article counts.
+ */
+function getArticleCategories(): array
+{
+    $pdo = getPdo();
+    $stmt = $pdo->query("
+        SELECT category, COUNT(*) AS article_count
+        FROM clanky
+        GROUP BY category
+        ORDER BY article_count DESC, category ASC
+    ");
+
+    return $stmt->fetchAll();
+}
+
+/**
+ * Returns lightweight publication statistics for dashboard cards.
+ */
+function getArticleStats(): array
+{
+    $pdo = getPdo();
+    $row = $pdo->query("
+        SELECT
+            COUNT(*) AS article_count,
+            COALESCE(SUM(`like`), 0) AS likes,
+            COALESCE(SUM(dislike), 0) AS dislikes
+        FROM clanky
+    ")->fetch();
+    $comments = (int)$pdo->query("SELECT COUNT(*) AS cnt FROM comments")->fetch()['cnt'];
+
+    return [
+        'article_count' => (int)($row['article_count'] ?? 0),
+        'likes' => (int)($row['likes'] ?? 0),
+        'dislikes' => (int)($row['dislikes'] ?? 0),
+        'comments' => $comments,
+    ];
 }
 
 /**
  * Returns all articles with author information.
  * Supports optional search and sorting.
  */
-function getAllArticles(string $search = '', string $sort = 'newest'): array
+function getAllArticles(string $search = '', string $sort = 'newest', string $category = ''): array
 {
     $pdo = getPdo();
 
     $search = trim($search);
     $sort = normalizeArticleSort($sort);
+    $category = normalizeArticleCategory($category);
 
     $sql = "
         SELECT
@@ -32,6 +91,9 @@ function getAllArticles(string $search = '', string $sort = 'newest'): array
             c.obsah,
             c.autor AS autor_id,
             c.datum_cas,
+            c.updated_at,
+            c.category,
+            c.is_featured,
             c.`like`,
             c.dislike,
             a.jmeno,
@@ -47,13 +109,10 @@ function getAllArticles(string $search = '', string $sort = 'newest'): array
 
     $params = [];
 
+    $where = [];
+
     if ($search !== '') {
-        $sql .= "
-            WHERE
-                c.nadpis LIKE ?
-                OR c.obsah LIKE ?
-                OR CONCAT(a.jmeno, ' ', a.prijmeni) LIKE ?
-        ";
+        $where[] = "(c.nadpis LIKE ? OR c.obsah LIKE ? OR CONCAT(a.jmeno, ' ', a.prijmeni) LIKE ?)";
 
         $searchLike = '%' . $search . '%';
         $params[] = $searchLike;
@@ -61,12 +120,23 @@ function getAllArticles(string $search = '', string $sort = 'newest'): array
         $params[] = $searchLike;
     }
 
+    if ($category !== '') {
+        $where[] = 'c.category = ?';
+        $params[] = $category;
+    }
+
+    if ($where !== []) {
+        $sql .= ' WHERE ' . implode(' AND ', $where);
+    }
+
     if ($sort === 'oldest') {
         $sql .= ' ORDER BY c.datum_cas ASC, c.id ASC';
     } elseif ($sort === 'most_liked') {
         $sql .= ' ORDER BY c.`like` DESC, c.dislike ASC, c.datum_cas DESC, c.id DESC';
+    } elseif ($sort === 'most_discussed') {
+        $sql .= ' ORDER BY comment_count DESC, c.datum_cas DESC, c.id DESC';
     } else {
-        $sql .= ' ORDER BY c.datum_cas DESC, c.id DESC';
+        $sql .= ' ORDER BY c.is_featured DESC, c.datum_cas DESC, c.id DESC';
     }
 
     $stmt = $pdo->prepare($sql);
@@ -89,6 +159,9 @@ function getArticleById(int $id): ?array
             c.obsah,
             c.autor AS autor_id,
             c.datum_cas,
+            c.updated_at,
+            c.category,
+            c.is_featured,
             c.`like`,
             c.dislike,
             a.jmeno,
@@ -167,15 +240,15 @@ function userCanManageSpecificArticle(?array $user, array $article): bool
 /**
  * Creates a new article and returns its ID.
  */
-function createArticle(string $title, string $content, int $authorId): int
+function createArticle(string $title, string $content, int $authorId, string $category = 'News', bool $isFeatured = false): int
 {
     $pdo = getPdo();
 
     $stmt = $pdo->prepare("
-        INSERT INTO clanky (nadpis, obsah, autor, datum_cas, `like`, dislike)
-        VALUES (?, ?, ?, NOW(), 0, 0)
+        INSERT INTO clanky (nadpis, obsah, autor, datum_cas, category, is_featured, `like`, dislike)
+        VALUES (?, ?, ?, NOW(), ?, ?, 0, 0)
     ");
-    $stmt->execute([$title, $content, $authorId]);
+    $stmt->execute([$title, $content, $authorId, normalizeArticleCategory($category, 'News'), $isFeatured ? 1 : 0]);
 
     return (int)$pdo->lastInsertId();
 }
@@ -183,16 +256,16 @@ function createArticle(string $title, string $content, int $authorId): int
 /**
  * Updates an existing article.
  */
-function updateArticle(int $id, string $title, string $content): void
+function updateArticle(int $id, string $title, string $content, string $category = 'News', bool $isFeatured = false): void
 {
     $pdo = getPdo();
 
     $stmt = $pdo->prepare("
         UPDATE clanky
-        SET nadpis = ?, obsah = ?
+        SET nadpis = ?, obsah = ?, category = ?, is_featured = ?
         WHERE id = ?
     ");
-    $stmt->execute([$title, $content, $id]);
+    $stmt->execute([$title, $content, normalizeArticleCategory($category, 'News'), $isFeatured ? 1 : 0, $id]);
 }
 
 /**
@@ -253,6 +326,21 @@ function getArticlePreviewText(string $html, int $limit = 240): string
     $preview = rtrim($preview, " \	\n\r,.;:-");
 
     return $preview . '…';
+}
+
+/**
+ * Estimates article reading time in whole minutes.
+ */
+function estimateReadingMinutes(string $html): int
+{
+    $plain = getArticlePlainText($html);
+    $wordCount = str_word_count($plain);
+
+    if ($wordCount <= 0 && $plain !== '') {
+        $wordCount = max(1, (int)ceil(cmsTextLength($plain) / 6));
+    }
+
+    return max(1, (int)ceil($wordCount / 220));
 }
 
 /**

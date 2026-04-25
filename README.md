@@ -21,6 +21,15 @@ A lightweight AI-assisted content management system built with PHP, MariaDB, Apa
 * See [Project Structure](#project-structure) for an overview of folders and files.
 * See [License](#license) for licensing information.
 
+
+## Features
+
+* Responsive magazine-style homepage with light/dark theme support.
+* Article categories, category filtering, featured posts, reading-time estimates, search and sorting.
+* Role-based publishing: administrators manage everything, editors manage their own articles, readers can interact.
+* Comments and one-vote-per-user like/dislike reactions.
+* Multilingual UI: English, Czech and Chinese.
+
 ## Installation
 
 1. Clone the repository into the web directory:

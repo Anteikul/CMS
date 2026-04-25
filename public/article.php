@@ -148,11 +148,16 @@ if ($status === 'comment_added') {
             </div>
         <?php endif; ?>
 
+        <?php if ((int)$article['is_featured'] === 1): ?>
+            <div class="story-badge article-featured-badge"><?= esc(tr('Featured')) ?></div>
+        <?php endif; ?>
         <h1><?= esc($article['nadpis']) ?></h1>
 
         <p class="w3-text-grey">
             <?= esc(tr('Author:')) ?> <?= esc($article['jmeno'] . ' ' . $article['prijmeni']) ?><br>
             <?= esc(tr('Published:')) ?> <?= esc($article['datum_cas']) ?><br>
+            <?= esc(tr('Category')) ?>: <?= esc($article['category']) ?><br>
+            <?= esc(tr('Reading time')) ?>: <?= esc(tr('{minutes} min read', ['minutes' => estimateReadingMinutes($article['obsah'])])) ?><br>
             <?= esc(tr('Comments')) ?>: <?= (int)$article['comment_count'] ?>
         </p>
 
